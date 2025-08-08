@@ -10,19 +10,22 @@ using DataAccess.Models.Auth;
 using DataAccess.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Query.Internal;
+using AuditServices;
 namespace BusinessLogic.Auth;
 
 public class AccountService(AccountRepository accountRepository, JwtService jwtService)
 {
-	public async Task Register(int roleId, string userName, string password)
+	public async Task<OperResult> Register(int roleId, string userName, string password)
 	{
+
 		var account = new Account {
 			UserName = userName,
 			RoleId = roleId
 		};
 		var passHash = new PasswordHasher<Account>().HashPassword(account, password);
 		account.PasswordHash = passHash;
-		await accountRepository.Add(account);
+		return await accountRepository.Add(account);
+
 	}
 
 	public async Task<string> Login(string userName, string password)
