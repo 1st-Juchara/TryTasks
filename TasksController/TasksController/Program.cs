@@ -8,6 +8,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 //Аутентификация 
 builder.Services.AddScoped<AccountRepository>();
+builder.Services.AddScoped<DriverTasksRepository>();
+builder.Services.AddScoped<RoadMapRepository>();
+
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.Configure<AuthSettings>(builder.Configuration.GetSection("AuthSettings"));

@@ -13,18 +13,30 @@ namespace DataAccess.Repositories;
 public class AccountRepository(AppContext context)
 {
 
-	public async Task<OperResult> Add(Account account, CancellationToken cancellationToken = default)
+	public async Task Add(Account account, CancellationToken cancellationToken = default)
 	{
-		if (!await context.Roles.AnyAsync(role => role.Id == account.RoleId, cancellationToken))
-			return OperResult.Fail("Не найдена роль в БД");
+		//if (!await context.Roles.AnyAsync(role => role.Id == account.RoleId, cancellationToken))
+		//	return OperResult.Fail("Не найдена роль в БД");
 		await context.Accounts.AddAsync(account);
+		
+		//if (account.RoleId == context.Roles.AnyAsync(role => role.Name == "Driver")) 
+
 		// Применяем изменения на БД
 		await context.SaveChangesAsync(cancellationToken);
-		return OperResult.Ok();
 	}
 
 	public async Task<Account?> GetByUserNameAsync(string userName)
 	{
 		return await context.Accounts.FirstOrDefaultAsync(x => x.UserName == userName);
+	}
+
+	public async Task<List<Role>> GetRolesAsync(CancellationToken cancellationToken = default)
+	{
+		return await context.Roles.ToListAsync(cancellationToken);
+	}
+
+	public async Task<List<Account>> GetAccountsAsync(CancellationToken cancellationToken = default)
+	{
+		return await context.Accounts.ToListAsync(cancellationToken);
 	}
 }

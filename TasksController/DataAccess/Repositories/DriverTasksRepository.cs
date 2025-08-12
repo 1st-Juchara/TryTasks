@@ -1,0 +1,32 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using AuditServices;
+using DataAccess.Models.Auth;
+using DataAccess.Models.Drivers;
+using Microsoft.EntityFrameworkCore;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Query.Expressions.Internal;
+
+namespace DataAccess.Repositories;
+
+public class DriverTasksRepository(AppContext context)
+{
+	public async Task AddDriverAsync(Driver driver, CancellationToken cancellationToken = default)
+	{
+		await context.Drivers.AddAsync(driver);
+		// Применяем изменения на БД
+		await context.SaveChangesAsync(cancellationToken);
+	}
+
+	public async Task<List<DriverState>> GetDriverStatesAsync(CancellationToken cancellationToken = default)
+	{
+		return await context.DriverStates.ToListAsync(cancellationToken);
+	}
+
+	public async Task<List<Driver>> GetDriversAsync(CancellationToken cancellationToken = default)
+	{
+		return await context.Drivers.ToListAsync(cancellationToken);
+	}
+}
