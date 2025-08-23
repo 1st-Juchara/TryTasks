@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система отслеживания водителей</title>
+    
+    <!-- Подключаем SignalR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/6.0.1/signalr.min.js"></script>
+    
+    <!-- Подключаем наши JS файлы -->
+    <script src="signalr-service.js" defer></script>
+    <script src="app.js" defer></script>
+    
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .status { padding: 10px; border-radius: 5px; }
+        .connected { background: #d4edda; color: #155724; }
+        .disconnected { background: #f8d7da; color: #721c24; }
+        #messages { border: 1px solid #ccc; padding: 10px; height: 300px; overflow-y: auto; margin: 10px 0; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Панель водителя</h1>
+    
+    <div>
+        <button id="connectBtn">Подключиться к серверу</button>
+        <button id="getTasksBtn">Получить задачи</button>
+        <button id="testLocationBtn">Тест: отправить локацию</button>
+    </div>
+
+    <div>
+        <h3>Статус подключения:</h3>
+        <p id="connectionStatus" class="status disconnected">Не подключено</p>
+    </div>
+
+    <div>
+        <h3>Сообщения:</h3>
+        <div id="messages"></div>
+    </div>
+</body>
+</html>
