@@ -16,9 +16,4 @@
 		<ProjectReference Include="..\AuditServices\AuditServices.csproj" />
 	</ItemGroup>
 
-	<ItemGroup>
-	  <Folder Include="Contracts\Auth\" />
-	  <Folder Include="Migrations\" />
-	</ItemGroup>
-
 </Project>

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AuditServices;
 using DataAccess.Models.Auth;
 using DataAccess.Models.Drivers;
+using DataAccess.Models.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Query.Expressions.Internal;
 
@@ -28,5 +29,27 @@ public class DriverTasksRepository(AppContext context)
 	public async Task<List<Driver>> GetDriversAsync(CancellationToken cancellationToken = default)
 	{
 		return await context.Drivers.ToListAsync(cancellationToken);
+	}
+
+	public async Task AddWorkTaskAsync(WorkTask task, CancellationToken cancellationToken = default)
+	{
+		await context.Tasks.AddAsync(task);
+		await context.SaveChangesAsync(cancellationToken);
+	}
+
+	public async Task<List<WorkTask>> GetTasksAsync(CancellationToken cancellationToken = default)
+	{
+		return await context.Tasks.ToListAsync();
+	}
+
+	public async Task DeleteTaskAsync(WorkTask task, CancellationToken cancellationToken = default)
+	{
+		context.Tasks.Remove(task);
+		await context.SaveChangesAsync(cancellationToken);
+	}
+
+	public async Task<List<TaskType>> GetTaskTypesAsync(CancellationToken cancellationToken = default)
+	{
+		return await context.TaskTypes.ToListAsync();
 	}
 }

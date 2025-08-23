@@ -1,11 +1,11 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using TasksController.Models;
-using BusinessLogic.Auth;
+using TasksController.Models.Auth;
+using BusinessLogic.Services;
 
-namespace TryWeb;
+namespace TasksController.Controllers;
 
 [ApiController]
-[Route("Note")]
+[Route("Auth")]
 public class AuthController(AccountService accountService) : ControllerBase
 {
 	[HttpPost("register")]

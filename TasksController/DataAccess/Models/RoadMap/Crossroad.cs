@@ -16,7 +16,6 @@ public class Crossroad
 
 	public ICollection<Driver> Drivers { get; set; }
 	public ICollection<Facility> Facilities { get; set; }
-	public ICollection<WorkTask> WorkTasks { get; set; }
 	public ICollection<Road> RoadsAsA { get; set; }
 	public ICollection<Road> RoadsAsB { get; set; }
 	[NotMapped]

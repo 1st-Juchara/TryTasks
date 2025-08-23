@@ -12,10 +12,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Query.Internal;
 using AuditServices;
 using DataAccess.Models.Drivers;
-namespace BusinessLogic.Auth;
+namespace BusinessLogic.Services;
 
 public class AccountService(
-	AccountRepository accountRepository, 
+	AccountRepository accountRepository,
 	JwtService jwtService,
 	DriverTasksRepository driverTasksRepository,
 	RoadMapRepository roadMapRepository)

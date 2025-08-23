@@ -13,4 +13,5 @@ public class Road
 	public int CrossroadAId { get; set; }
 	public Crossroad CrossroadB { get; set; }
 	public int CrossroadBId { get; set; }
+	public int Length {  get; set; }
 }

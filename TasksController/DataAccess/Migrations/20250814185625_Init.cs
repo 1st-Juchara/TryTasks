@@ -91,7 +91,8 @@ namespace DataAccess.Migrations
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     CrossroadAId = table.Column<int>(type: "integer", nullable: false),
-                    CrossroadBId = table.Column<int>(type: "integer", nullable: false)
+                    CrossroadBId = table.Column<int>(type: "integer", nullable: false),
+                    Length = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -173,17 +174,11 @@ namespace DataAccess.Migrations
                     DriverId = table.Column<int>(type: "integer", nullable: false),
                     TypeId = table.Column<int>(type: "integer", nullable: false),
                     FacilityFromId = table.Column<int>(type: "integer", nullable: false),
-                    FacilityToId = table.Column<int>(type: "integer", nullable: false),
-                    CrossroadId = table.Column<int>(type: "integer", nullable: true)
+                    FacilityToId = table.Column<int>(type: "integer", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Tasks", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_Tasks_Crossroads_CrossroadId",
-                        column: x => x.CrossroadId,
-                        principalTable: "Crossroads",
-                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Tasks_Drivers_DriverId",
                         column: x => x.DriverId,
@@ -250,11 +245,6 @@ namespace DataAccess.Migrations
                 name: "IX_Roads_CrossroadBId",
                 table: "Roads",
                 column: "CrossroadBId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Tasks_CrossroadId",
-                table: "Tasks",
-                column: "CrossroadId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Tasks_DriverId",
