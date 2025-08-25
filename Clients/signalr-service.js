@@ -95,3 +95,4 @@ class SignalRService {
 
 // Создаем глобальный экземпляр
 const signalRService = new SignalRService();
+const serverUrl = "https://localhost:7295"

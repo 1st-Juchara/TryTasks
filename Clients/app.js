@@ -1,6 +1,7 @@
 class DriverApp {
     constructor() {
         this.signalRService = signalRService;
+        this.mapService = mapService;
         this.driverId = 1; // ID тестового водителя
         
         this.initializeApp();
@@ -64,8 +65,8 @@ class DriverApp {
             this.getDriverTasks();
         });
 
-        document.getElementById('testLocationBtn').addEventListener('click', () => {
-            this.sendTestLocation();
+        document.getElementById('getMapBtn').addEventListener('click', () => {
+            this.getObjectMap();
         });
     }
 
@@ -100,16 +101,23 @@ class DriverApp {
         }
     }
 
-    async sendTestLocation() {
+    async getObjectMap() {
         try {
-            // Генерируем тестовые координаты
-            const lat = 56.3287 + (Math.random() - 0.5) * 0.01;
-            const lng = 44.0020 + (Math.random() - 0.5) * 0.01;
             
-            await this.signalRService.sendLocation(this.driverId, lat, lng);
-            this.addMessage(`Отправлена тестовая локация: ${lat.toFixed(6)}, ${lng.toFixed(6)}`);
+            // Показываем контейнер с картой
+            //this.showMapContainer();
+            
+            // Загружаем точки карты
+            this.addMessage('🗺️ Загружаем карту...');
+            const points = await this.mapService.loadMapPoints();
+            
+            this.isMapLoaded = true;
+            //this.enableMapControls();
+            
+            this.addMessage(`✅ Карта загружена: ${points.length} точек`);
+            
         } catch (error) {
-            this.addMessage(`Ошибка отправки локации: ${error.message}`);
+            this.addMessage(`❌ Ошибка: ${error.message}`);
         }
     }
 

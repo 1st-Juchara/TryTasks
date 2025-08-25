@@ -9,20 +9,47 @@ class MapService {
         this.scale = 2.0;
         this.offsetX = 50;
         this.offsetY = 50;
-        
+
         this.initializeCanvas();
     }
 
-    initializeCanvas() {
+    initializeCanvas = () => {
+        if (!this.canvas || !this.ctx) return;
+        
+        // Очищаем canvas и рисуем сетку
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.drawGrid();
+        this.drawLegend();
         this.setupEventListeners();
     }
 
+    drawGrid = () => {
+        if (!this.ctx) return;
+        
+        this.ctx.strokeStyle = '#ecf0f1';
+        this.ctx.lineWidth = 1;
+        
+        // Вертикальные линии
+        for (let x = 0; x <= this.canvas.width; x += 20) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(x, 0);
+            this.ctx.lineTo(x, this.canvas.height);
+            this.ctx.stroke();
+        }
+        
+        // Горизонтальные линии
+        for (let y = 0; y <= this.canvas.height; y += 20) {
+            this.ctx.beginPath();
+            this.ctx.moveTo(0, y);
+            this.ctx.lineTo(this.canvas.width, y);
+            this.ctx.stroke();
+        }
+    }
+
     // Загрузка точек карты с сервера
-    async loadMapPoints() {
+    loadMapPoints = async () => {
         try {
-            const response = await fetch('/api/map/get_map_points');
+            const response = await fetch(`${serverUrl}/RoadMap/get_map_points`);
             if (!response.ok) throw new Error('Ошибка загрузки точек карты');
             
             const mapPoints = await response.json();
@@ -37,7 +64,7 @@ class MapService {
     }
 
     // Обработка полученных точек
-    processMapPoints(mapPoints) {
+    processMapPoints = (mapPoints) => {
         this.mapPoints = mapPoints;
         this.facilities.clear();
         this.crossroads = [];
@@ -63,8 +90,30 @@ class MapService {
         });
     }
 
+    parseCoordinates = (coordsStr) => {
+        if (!coordsStr || typeof coordsStr !== 'string') {
+            console.error('Некорректная строка координат:', coordsStr);
+            return { x: 0, y: 0 };
+        }
+        
+        // Удаляем пробелы и разбиваем по запятой
+        const [xStr, yStr] = coordsStr.replace(/\s/g, '').split(',');
+        
+        // Преобразуем в числа
+        const x = parseFloat(xStr);
+        const y = parseFloat(yStr);
+        
+        // Проверяем, что координаты валидны
+        if (isNaN(x) || isNaN(y)) {
+            console.error('Не удалось распарсить координаты:', coordsStr);
+            return { x: 0, y: 0 };
+        }
+        
+        return { x, y };
+    }
+
     // Отрисовка точки с установкой
-    drawFacility(point) {
+    drawFacility = (point) => {
         const x = point.x * this.scale + this.offsetX;
         const y = point.y * this.scale + this.offsetY;
         
@@ -95,7 +144,7 @@ class MapService {
     }
 
     // Отрисовка перекрестка (точки без установки)
-    drawCrossroad(point) {
+    drawCrossroad = (point) => {
         const x = point.x * this.scale + this.offsetX;
         const y = point.y * this.scale + this.offsetY;
         
@@ -117,7 +166,7 @@ class MapService {
     }
 
     // Отрисовка водителя
-    drawDriver(driverId, driver) {
+    drawDriver = (driverId, driver) => {
         const x = driver.x * this.scale + this.offsetX;
         const y = driver.y * this.scale + this.offsetY;
         
@@ -142,8 +191,8 @@ class MapService {
     }
 
     // Перерисовать всю карту
-    redrawMap() {
-        this.ctx.clearRect(0, 0, this.canvas.width, this.this.canvas.height);
+    redrawMap = () => {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.drawGrid();
         
         // Сначала рисуем перекрестки (подложка)
@@ -166,7 +215,7 @@ class MapService {
     }
 
     // Отрисовка легенды
-    drawLegend() {
+    drawLegend = () => {
         const legendX = 10;
         const legendY = 10;
         
@@ -213,7 +262,7 @@ class MapService {
     }
 
     // Цвета для установок
-    getFacilityColor(facilityId) {
+    getFacilityColor = (facilityId) => {
         const colors = [
             '#e74c3c', '#f39c12', '#27ae60', '#8e44ad', 
             '#16a085', '#d35400', '#c0392b', '#2980b9'
@@ -222,7 +271,7 @@ class MapService {
     }
 
     // Поиск точки по координатам
-    findPointAt(x, y) {
+    findPointAt = (x, y) => {
         const canvasX = (x - this.offsetX) / this.scale;
         const canvasY = (y - this.offsetY) / this.scale;
         
@@ -236,7 +285,7 @@ class MapService {
         });
     }
 
-    setupEventListeners() {
+    setupEventListeners = () => {
         // Клик по точке для информации
         this.canvas.addEventListener('click', (e) => {
             const rect = this.canvas.getBoundingClientRect();
@@ -258,7 +307,7 @@ class MapService {
         });
     }
 
-    showPointInfo(point) {
+    showPointInfo = (point) => {
         let info = `Координаты: ${point.coords}`;
         
         if (point.facilityId !== 0) {
