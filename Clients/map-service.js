@@ -6,9 +6,15 @@ class MapService {
         this.facilities = new Map(); // Точки с установками
         this.crossroads = []; // Точки без установок (перекрестки)
         this.drivers = new Map(); // Водители
-        this.scale = 2.0;
-        this.offsetX = 50;
-        this.offsetY = 50;
+        this.scale = 250;
+        this.MaxX = -99999;
+        this.MinX = 99999;
+        this.MaxY = -99999;
+        this.MinY = 99999;
+        
+        this.roads = [];
+        this.roadColor = '#ff00f2ff'; // Цвет дорог
+        this.roadWidth = 3; // Толщина линий дорог
 
         this.initializeCanvas();
     }
@@ -49,11 +55,18 @@ class MapService {
     // Загрузка точек карты с сервера
     loadMapPoints = async () => {
         try {
-            const response = await fetch(`${serverUrl}/RoadMap/get_map_points`);
-            if (!response.ok) throw new Error('Ошибка загрузки точек карты');
+            const response_points = await fetch(`${serverUrl}/RoadMap/get_map_points`);
+            if (!response_points.ok) throw new Error('Ошибка загрузки точек карты');
             
-            const mapPoints = await response.json();
+            const mapPoints = await response_points.json();
             this.processMapPoints(mapPoints);
+
+            const response_roads = await fetch(`${serverUrl}/RoadMap/get_roadmap`)
+            if (!response_roads.ok) throw new Error('Ошибка загрузки дорог карты');
+
+            const mapRoads = await response_roads.json();
+            this.parseAndAddRoads(mapRoads);
+
             this.redrawMap();
             
             return mapPoints;
@@ -71,6 +84,7 @@ class MapService {
 
         mapPoints.forEach(point => {
             const coords = this.parseCoordinates(point.coords);
+            this.checkMapBorder(coords)
             
             if (point.facilityId !== 0 && point.name) {
                 // Точка с установкой
@@ -114,8 +128,9 @@ class MapService {
 
     // Отрисовка точки с установкой
     drawFacility = (point) => {
-        const x = point.x * this.scale + this.offsetX;
-        const y = point.y * this.scale + this.offsetY;
+        const x = this.scale * ((point.x - this.MinX) / (this.MaxX - this.MinX) + 1);
+        const y = this.scale * ((this.MaxY - point.y) / (this.MaxY - this.MinY) + 1);
+        
         
         // Рисуем квадрат для установки
         this.ctx.fillStyle = point.color;
@@ -145,8 +160,8 @@ class MapService {
 
     // Отрисовка перекрестка (точки без установки)
     drawCrossroad = (point) => {
-        const x = point.x * this.scale + this.offsetX;
-        const y = point.y * this.scale + this.offsetY;
+        const x = this.scale * ((point.x - this.MinX) / (this.MaxX - this.MinX) + 1);
+        const y = this.scale * ((this.MaxY - point.y) / (this.MaxY - this.MinY) + 1);
         
         this.ctx.fillStyle = point.color;
         this.ctx.strokeStyle = '#2c3e50';
@@ -167,8 +182,8 @@ class MapService {
 
     // Отрисовка водителя
     drawDriver = (driverId, driver) => {
-        const x = driver.x * this.scale + this.offsetX;
-        const y = driver.y * this.scale + this.offsetY;
+        const x = this.scale * ((point.x - this.MinX) / (this.MaxX - this.MinX) + 1);
+        const y = this.scale * ((this.MaxY - point.y) / (this.MaxY - this.MinY) + 1);
         
         this.ctx.fillStyle = driver.color;
         this.ctx.strokeStyle = '#c0392b';
@@ -190,12 +205,26 @@ class MapService {
         this.ctx.fillText(`🚗 ${driverId}`, x + 8, y - 8);
     }
 
+    checkMapBorder = (point) => {
+        if (point.x > this.MaxX)
+            this.MaxX = point.x;
+        if (point.x < this.MinX)
+            this.MinX = point.x;
+        if (point.y > this.MaxY)
+            this.MaxY = point.y;
+        if (point.y < this.MinY)
+            this.MinY = point.y;
+    }
+
     // Перерисовать всю карту
     redrawMap = () => {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.drawGrid();
+
+        // дорорги
+        this.drawRoads();
         
-        // Сначала рисуем перекрестки (подложка)
+        // перекрестки (подложка)
         this.crossroads.forEach(crossroad => {
             this.drawCrossroad(crossroad);
         });
@@ -285,6 +314,63 @@ class MapService {
         });
     }
 
+    //Парсинг дорог
+    parseAndAddRoads = (roadsData) => {
+        if (!roadsData || !Array.isArray(roadsData)) {
+            console.error('Некорректные данные дорог:', roadsData);
+            return;
+        }
+
+        this.roads = []; // Очищаем предыдущие дороги
+
+        roadsData.forEach(road => {
+            try {
+                const start = this.parseCoordinates(road.coorFirst);
+                this.checkMapBorder(start);
+                const end = this.parseCoordinates(road.coorSecond);
+                this.checkMapBorder(end);
+
+                this.roads.push({
+                    start: { x: start.x, y: start.y },
+                    end: { x: end.x, y: end.y }
+                });
+            } catch (error) {
+                console.error('Ошибка парсинга дороги:', road, error);
+            }
+        });
+
+        console.log(`Добавлено ${this.roads.length} дорог`);
+        this.redrawMap(); // Перерисовываем карту с дорогами
+    }
+
+    //Прорисовка дрорг
+    drawRoads = () => {
+        if (!this.ctx || this.roads.length === 0) return;
+
+        this.ctx.strokeStyle = this.roadColor;
+        this.ctx.lineWidth = this.roadWidth;
+        this.ctx.lineCap = 'round';
+
+        this.roads.forEach(road => {
+            this.drawRoad(road);
+        });
+    }
+
+    drawRoad = (road) => {
+        //const x = this.scale * (point.x - this.MinX) / (this.MaxX - this.MinX);
+        //const y = this.scale * (this.MaxY - point.y) / (this.MaxY - this.MinY);
+
+        const startX = this.scale * ((road.start.x - this.MinX) / (this.MaxX - this.MinX) + 1);
+        const startY = this.scale * ((this.MaxY - road.start.y) / (this.MaxY - this.MinY) + 1);
+        const endX = this.scale * ((road.end.x - this.MinX) / (this.MaxX - this.MinX) + 1);
+        const endY = this.scale * ((this.MaxY - road.end.y) / (this.MaxY - this.MinY) + 1);
+
+        this.ctx.beginPath();
+        this.ctx.moveTo(startX, startY);
+        this.ctx.lineTo(endX, endY);
+        this.ctx.stroke();
+    }
+
     setupEventListeners = () => {
         // Клик по точке для информации
         this.canvas.addEventListener('click', (e) => {
@@ -302,7 +388,7 @@ class MapService {
         this.canvas.addEventListener('wheel', (e) => {
             e.preventDefault();
             const delta = e.deltaY > 0 ? 0.9 : 1.1;
-            this.scale = Math.max(0.5, Math.min(5, this.scale * delta));
+            this.scale = Math.max(10, Math.min(1000, this.scale * delta));
             this.redrawMap();
         });
     }
