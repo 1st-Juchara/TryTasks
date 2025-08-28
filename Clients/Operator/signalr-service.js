@@ -62,25 +62,18 @@ class SignalRService {
     }
 
     // Публичные методы для вызова hub-методов
-    async subscribeToTasks(driverId) {
+    async subscribeToOperUpdates() {
         if (!this.isConnected) {
             throw new Error('Not connected to server');
         }
-        return await this.connection.invoke("SubscribeToTasks", driverId);
+        return await this.connection.invoke("SubscribeToOperatorUpdates");
     }
-
-    async getDriverTasks(driverId) {
+    
+    async getDriverDirection(driverId) {
         if (!this.isConnected) {
             throw new Error('Not connected to server');
         }
-        return await this.connection.invoke("GetDriverTasks", driverId);
-    }
-
-    async sendLocation(driverId, lat, lng) {
-        if (!this.isConnected) {
-            throw new Error('Not connected to server');
-        }
-        return await this.connection.invoke("SendLocation", driverId, lat, lng);
+        return await this.connection.invoke("GetDriverDirection", driverId)
     }
 
     // Методы-заглушки для переопределения в app.js

@@ -68,6 +68,20 @@ class DriverApp {
         document.getElementById('getMapBtn').addEventListener('click', () => {
             this.getObjectMap();
         });
+        
+        document.getElementById('getRouteBtn').addEventListener('click', () => {
+            const driverId = parseInt(prompt('Введите ID водителя:'));
+            if (!isNaN(driverId)) {
+                this.getAndDrawDriverRoute(driverId);
+            }
+        });
+
+        document.getElementById('clearRouteBtn').addEventListener('click', () => {
+            const driverId = parseInt(prompt('Введите ID водителя:'));
+            if (!isNaN(driverId)) {
+                this.clearDriverRoute(driverId);
+            }
+        });
     }
 
     async connectToServer() {
@@ -119,6 +133,31 @@ class DriverApp {
         } catch (error) {
             this.addMessage(`❌ Ошибка: ${error.message}`);
         }
+    }
+
+    async getAndDrawDriverRoute(driverId) {
+        try {
+            this.addMessage(`🛣️ Запрашиваем маршрут водителя ${driverId}...`);
+            
+            // Получаем маршрут через SignalR
+            const routeCoordinates = await this.signalRService.getDriverDirection(driverId);
+            
+            if (routeCoordinates && routeCoordinates.length > 0) {
+                // Передаем координаты в MapService для отрисовки
+                this.mapService.addDriverRoute(driverId, routeCoordinates);
+                this.addMessage(`✅ Маршрут водителя ${driverId} получен: ${routeCoordinates.length} точек`);
+            } else {
+                this.addMessage(`ℹ️ У водителя ${driverId} нет активного маршрута`);
+            }
+            
+        } catch (error) {
+            this.addMessage(`❌ Ошибка получения маршрута: ${error.message}`);
+        }
+    }
+
+    clearDriverRoute(driverId) {
+        this.mapService.removeDriverRoute(driverId);
+        this.addMessage(`🗑️ Маршрут водителя ${driverId} удален`);
     }
 
     // Вспомогательные методы

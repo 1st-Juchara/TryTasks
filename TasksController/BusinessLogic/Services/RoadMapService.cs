@@ -155,4 +155,23 @@ public class RoadMapService(
 
 		return path;
 	}
+
+	public async Task SetDriverLocation(int driverId, int crossroadId)
+	{
+		var drivers = await driverTasksRepository.GetDriversAsync();
+		var crossroads = await roadMapRepository.GetCrossroads();
+
+		var driver = drivers.FirstOrDefault(driver => driver.Id == driverId);
+		if (driver is null) {
+			throw new Exception("Driver not found");
+		}
+		var crossroad = crossroads.FirstOrDefault(crossroad => crossroad.Id == crossroadId);
+		if (driver is null) {
+			throw new Exception("Crossroad not found");
+		}
+
+		driver.CrossroadId = crossroad.Id;
+
+		await driverTasksRepository.SetDriverAsync(driver);
+	}
 }

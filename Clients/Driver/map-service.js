@@ -13,8 +13,12 @@ class MapService {
         this.MinY = 99999;
         
         this.roads = [];
-        this.roadColor = '#ff00f2ff'; // Цвет дорог
+        this.roadColor = '#00681cff'; // Цвет дорог
         this.roadWidth = 3; // Толщина линий дорог
+
+        this.routes = new Map(); // Храним маршруты по driverId
+        this.routeColors = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6'];
+        this.routeWidth = 5;
 
         this.initializeCanvas();
     }
@@ -51,6 +55,185 @@ class MapService {
             this.ctx.stroke();
         }
     }
+
+    /**
+     * Добавляет маршрут для водителя
+     * @param {number} driverId - ID водителя
+     * @param {Array} coordinates - массив координат ["x, y", "x, y", ...]
+     */
+    addDriverRoute = (driverId, coordinates) => {
+        if (!coordinates || !Array.isArray(coordinates)) {
+            console.error('Некорректные координаты маршрута:', coordinates);
+            return;
+        }
+
+        // Парсим координаты
+        const parsedRoute = coordinates.map(coord => this.parseCoordinates(coord));
+        
+        // Сохраняем маршрут
+        this.routes.set(driverId, {
+            points: parsedRoute,
+            color: this.getRouteColor(driverId),
+            visible: true
+        });
+
+        console.log(`Добавлен маршрут для водителя ${driverId}: ${parsedRoute.length} точек`);
+        this.redrawMap(); // Перерисовываем карту
+    }
+
+    removeDriverRoute = (driverId) => {
+        this.routes.delete(driverId);
+        this.redrawMap();
+    }
+
+    drawRoutes = () => {
+        if (!this.ctx || this.routes.size === 0) return;
+
+        this.routes.forEach((route, driverId) => {
+            if (route.visible) {
+                this.drawRoute(route, driverId);
+            }
+        });
+    }
+
+    drawRoute = (route, driverId) => {
+        if (route.points.length < 2) return;
+
+        this.ctx.strokeStyle = route.color;
+        this.ctx.lineWidth = this.routeWidth;
+        this.ctx.lineCap = 'round';
+        this.ctx.lineJoin = 'round';
+        this.ctx.setLineDash([]); // Сплошная линия
+
+        // Начинаем путь
+        this.ctx.beginPath();
+        
+        // Первая точка
+        const firstPoint = route.points[0];
+        const startX = firstPoint.x * this.scale + this.offsetX;
+        const startY = firstPoint.y * this.scale + this.offsetY;
+        this.ctx.moveTo(startX, startY);
+
+        // Рисуем линии между точками
+        for (let i = 1; i < route.points.length; i++) {
+            const point = route.points[i];
+            const x = this.scale * ((point.x - this.MinX) / (this.MaxX - this.MinX) + 1);
+            const y = this.scale * ((this.MaxY - point.y) / (this.MaxY - this.MinY) + 1);
+            this.ctx.lineTo(x, y);
+        }
+
+        this.ctx.stroke();
+
+        // Рисуем точки маршрута
+        this.drawRoutePoints(route.points, route.color);
+        
+        // Рисуем стрелки направления
+        this.drawRouteArrows(route.points, route.color);
+        
+        // Подписываем маршрут
+        this.drawRouteLabel(route.points, driverId, route.color);
+    }
+
+    drawRoutePoints = (points, color) => {
+        this.ctx.fillStyle = color;
+        
+        points.forEach(point => {
+
+            const x = this.scale * ((point.x - this.MinX) / (this.MaxX - this.MinX) + 1);
+            const y = this.scale * ((this.MaxY - point.y) / (this.MaxY - this.MinY) + 1);
+            
+            this.ctx.beginPath();
+            this.ctx.arc(x, y, 4, 0, Math.PI * 2);
+            this.ctx.fill();
+            
+            // Белая обводка
+            this.ctx.strokeStyle = 'white';
+            this.ctx.lineWidth = 2;
+            this.ctx.stroke();
+        });
+    }
+
+    drawRouteArrows = (points, color) => {
+        if (points.length < 2) return;
+
+        this.ctx.fillStyle = color;
+        this.ctx.strokeStyle = 'white';
+        this.ctx.lineWidth = 1;
+
+        // Рисуем стрелки через каждые 3 сегмента
+        for (let i = 0; i < points.length - 1; i += 3) {
+            const start = points[i];
+            const end = points[i + 1];
+            
+            const startX = this.scale * ((start.x - this.MinX) / (this.MaxX - this.MinX) + 1);
+            const startY = this.scale * ((this.MaxY - start.y) / (this.MaxY - this.MinY) + 1);
+            const endX = this.scale * ((end.x - this.MinX) / (this.MaxX - this.MinX) + 1);
+            const endY = this.scale * ((this.MaxY - end.y) / (this.MaxY - this.MinY) + 1);
+            
+            // Пропускаем слишком короткие сегменты
+            const dx = endX - startX;
+            const dy = endY - startY;
+            //const length = Math.sqrt(dx * dx + dy * dy);
+            //if (length < 20) continue;
+            
+            // Рисуем стрелку в середине сегмента
+            const midX = startX + dx * 0.5;
+            const midY = startY + dy * 0.5;
+            
+            this.drawArrow(midX, midY, Math.atan2(dy, dx));
+        }
+    }
+
+    drawArrow = (x, y, angle) => {
+        const size = 8;
+        
+        this.ctx.save();
+        this.ctx.translate(x, y);
+        this.ctx.rotate(angle);
+        
+        this.ctx.beginPath();
+        this.ctx.moveTo(-size * 1.5, -size);
+        this.ctx.lineTo(0, 0);
+        this.ctx.lineTo(-size * 1.5, size);
+        this.ctx.closePath();
+        
+        this.ctx.fill();
+        this.ctx.stroke();
+        
+        this.ctx.restore();
+    }
+
+    drawRouteLabel = (points, driverId, color) => {
+        if (points.length === 0) return;
+        
+        // Берем первую точку для подписи
+        const firstPoint = points[0];
+        const x = this.scale * ((firstPoint.x - this.MinX) / (this.MaxX - this.MinX) + 1);
+        const y = this.scale * ((this.MaxY - firstPoint.y) / (this.MaxY - this.MinY) + 1);
+        
+        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        this.ctx.strokeStyle = color;
+        this.ctx.lineWidth = 2;
+        
+        // Фон
+        this.ctx.beginPath();
+        this.ctx.rect(x - 15, y - 25, 30, 20);
+        this.ctx.fill();
+        this.ctx.stroke();
+        
+        // Текст
+        this.ctx.fillStyle = color;
+        this.ctx.font = 'bold 12px Arial';
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'middle';
+        this.ctx.fillText(`🚗 ${driverId}`, x, y - 15);
+    }
+
+    getRouteColor = (driverId) => {
+        return this.routeColors[driverId % this.routeColors.length];
+    }
+
+
 
     // Загрузка точек карты с сервера
     loadMapPoints = async () => {
@@ -223,6 +406,9 @@ class MapService {
 
         // дорорги
         this.drawRoads();
+
+        // маршруты
+        this.drawRoutes();
         
         // перекрестки (подложка)
         this.crossroads.forEach(crossroad => {
@@ -247,12 +433,13 @@ class MapService {
     drawLegend = () => {
         const legendX = 10;
         const legendY = 10;
+        const legendHeight = 115; // Увеличили высоту
         
         this.ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
         this.ctx.strokeStyle = '#ccc';
         this.ctx.lineWidth = 1;
         this.ctx.beginPath();
-        this.ctx.rect(legendX, legendY, 150, 80);
+        this.ctx.rect(legendX, legendY, 150, legendHeight);
         this.ctx.fill();
         this.ctx.stroke();
         
@@ -262,32 +449,52 @@ class MapService {
         
         this.ctx.fillText('Легенда:', legendX + 5, legendY + 15);
         
+        // Маршруты
+        this.ctx.strokeStyle = '#e74c3c';
+        this.ctx.lineWidth = this.routeWidth;
+        this.ctx.beginPath();
+        this.ctx.moveTo(legendX + 5, legendY + 30);
+        this.ctx.lineTo(legendX + 15, legendY + 30);
+        this.ctx.stroke();
+        this.ctx.fillStyle = '#2c3e50';
+        this.ctx.fillText('Маршруты', legendX + 20, legendY + 30);
+        
+        // Дороги
+        this.ctx.strokeStyle = this.roadColor;
+        this.ctx.lineWidth = this.roadWidth;
+        this.ctx.beginPath();
+        this.ctx.moveTo(legendX + 5, legendY + 45);
+        this.ctx.lineTo(legendX + 15, legendY + 45);
+        this.ctx.stroke();
+        this.ctx.fillStyle = '#2c3e50';
+        this.ctx.fillText('Дороги', legendX + 20, legendY + 45);
+        
         // Установки
         this.ctx.fillStyle = '#e74c3c';
         this.ctx.beginPath();
-        this.ctx.rect(legendX + 5, legendY + 30, 10, 10);
+        this.ctx.rect(legendX + 5, legendY + 60, 10, 10);
         this.ctx.fill();
         this.ctx.fillStyle = '#2c3e50';
-        this.ctx.fillText('Установки', legendX + 20, legendY + 35);
+        this.ctx.fillText('Установки', legendX + 20, legendY + 65);
         
         // Перекрестки
         this.ctx.fillStyle = '#3498db';
         this.ctx.beginPath();
-        this.ctx.arc(legendX + 10, legendY + 55, 5, 0, Math.PI * 2);
+        this.ctx.arc(legendX + 10, legendY + 80, 5, 0, Math.PI * 2);
         this.ctx.fill();
         this.ctx.fillStyle = '#2c3e50';
-        this.ctx.fillText('Перекрестки', legendX + 20, legendY + 55);
+        this.ctx.fillText('Перекрестки', legendX + 20, legendY + 80);
         
         // Водители
         this.ctx.fillStyle = '#27ae60';
         this.ctx.beginPath();
-        this.ctx.moveTo(legendX + 5, legendY + 70);
-        this.ctx.lineTo(legendX, legendY + 80);
-        this.ctx.lineTo(legendX + 10, legendY + 80);
+        this.ctx.moveTo(legendX + 5, legendY + 95);
+        this.ctx.lineTo(legendX, legendY + 105);
+        this.ctx.lineTo(legendX + 10, legendY + 105);
         this.ctx.closePath();
         this.ctx.fill();
         this.ctx.fillStyle = '#2c3e50';
-        this.ctx.fillText('Водители', legendX + 20, legendY + 75);
+        this.ctx.fillText('Водители', legendX + 20, legendY + 100);
     }
 
     // Цвета для установок

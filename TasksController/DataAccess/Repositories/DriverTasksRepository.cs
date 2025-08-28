@@ -21,6 +21,12 @@ public class DriverTasksRepository(AppContext context)
 		await context.SaveChangesAsync(cancellationToken);
 	}
 
+	public async Task SetDriverAsync(Driver driver, CancellationToken cancellationToken = default)
+	{
+		context.Drivers.Update(driver);
+		await context.SaveChangesAsync();
+	}
+
 	public async Task<List<DriverState>> GetDriverStatesAsync(CancellationToken cancellationToken = default)
 	{
 		return await context.DriverStates.ToListAsync(cancellationToken);

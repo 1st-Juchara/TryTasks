@@ -6,11 +6,13 @@ namespace TasksController;
 
 public class DriverHub : Hub
 {
-	private readonly WorkTaskService _taskService;
+	private readonly WorkTaskService taskService;
+	private readonly RoadMapService roadMapService;
 
-	public DriverHub(WorkTaskService taskService)
+	public DriverHub(WorkTaskService taskService, RoadMapService roadMapService)
 	{
-		_taskService = taskService;
+		this.taskService = taskService;
+		this.roadMapService = roadMapService;
 	}
 
 	public override async Task OnConnectedAsync()
@@ -29,7 +31,7 @@ public class DriverHub : Hub
 	{
 		try {
 			Console.WriteLine($"GetDriverTasks called for driver {driverId}");
-			return await _taskService.GetDriverTasks(driverId);
+			return await taskService.GetDriverTasks(driverId);
 		}
 		catch (Exception ex) {
 			Console.WriteLine($"Error in GetDriverTasks: {ex.Message}");
@@ -51,9 +53,39 @@ public class DriverHub : Hub
 		}
 	}
 
-	// Добавьте метод для тестирования подключения
-	public async Task<string> Ping()
+	public async Task SubscribeToOperatorUpdates()
 	{
-		return "Pong! Connection is working";
+		try {
+			Console.WriteLine($"Operator {Context.ConnectionId} subscribed");
+			await Groups.AddToGroupAsync(Context.ConnectionId, "operators");
+
+			await Clients.Caller.SendAsync("Subscribed", "Subscribed as operator");
+		}
+		catch (Exception ex) {
+			Console.WriteLine($"Error in SubscribeToOperatorUpdates: {ex.Message}");
+			await Clients.Caller.SendAsync("Error", ex.Message);
+		}
+	}
+
+	public async Task<List<string>?> GetDriverDirection(int driverId)
+	{
+		try {
+			Console.WriteLine($"Driver {driverId} call for map directions");
+			return await roadMapService.GetDriverDirections(driverId);
+		}
+		catch (Exception ex) {
+			Console.WriteLine($"Error in GetDriverDirection: {ex.Message}");
+			return new List<string>();
+		}
+	}
+
+	public async Task SetDriverLocation(int driverId, int crossroadId)
+	{
+		try {
+			await roadMapService.SetDriverLocation(driverId, crossroadId);
+		}
+		catch (Exception ex) {
+			Console.WriteLine($"Exception in SetDriverLocation: {ex.Message}");
+		}
 	}
 }
