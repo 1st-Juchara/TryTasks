@@ -24,8 +24,8 @@ class SignalRService {
         });
 
         // Получение локации водителя
-        this.connection.on("ReceiveLocation", (driverId, lat, lng) => {
-            this.onReceiveLocation(driverId, lat, lng);
+        this.connection.on("ReceiveDriverLocation", (driverId) => {
+            this.onReceiveDriverLocation(driverId);
         });
 
         // События подключения
@@ -83,7 +83,8 @@ class SignalRService {
     onReconnected() {}
     onConnectionError(error) {}
     onReceiveNewTask(task) {}
-    onReceiveLocation(driverId, lat, lng) {}
+    onReceiveDriverLocation(driverId) {}
+    onReceiveDriversId(driversId) {}
 }
 
 // Создаем глобальный экземпляр

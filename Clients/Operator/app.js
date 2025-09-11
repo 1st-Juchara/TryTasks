@@ -29,7 +29,7 @@ class DriverApp {
             this.updateConnectionStatus('Отключено', 'disconnected');
             this.addMessage('Отключено от сервера');
         };
-
+        
         this.signalRService.onReconnecting = () => {
             this.updateConnectionStatus('Переподключение...', 'reconnecting');
             this.addMessage('Переподключение...');
@@ -50,10 +50,14 @@ class DriverApp {
             this.handleNewTask(task);
         };
 
-        this.signalRService.onReceiveLocation = (driverId, lat, lng) => {
-            this.addMessage(`Водитель ${driverId}: ${lat.toFixed(4)}, ${lng.toFixed(4)}`);
-            this.updateDriverOnMap(driverId, lat, lng);
+        this.signalRService.onReceiveDriverLocation = (driverId) => {
+            this.addMessage(`Водитель ==${driverId}== изменил свои координаты`);
+            this.getAndDrawDriverRoute(driverId);
         };
+
+        this.signalRService.onReceiveDriversId = (driversId) => {
+            
+        }
     }
 
     setupEventListeners() {

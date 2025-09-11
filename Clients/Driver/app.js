@@ -2,8 +2,11 @@ class DriverApp {
     constructor() {
         this.signalRService = signalRService;
         this.mapService = mapService;
-        this.driverId = 1; // ID тестового водителя
-        
+        this.driverId = 1; // id тестового водителя
+        this.moveDelta = 5; // Каждые 5 у.е. расстояния пересчёт маршрутаа
+        this.driverMoveProgress = 0; // Отсчёт до пересчёта расстояния
+        this.currentLocation = null; // Х lat, lng Ъ
+
         this.initializeApp();
     }
 
@@ -50,9 +53,9 @@ class DriverApp {
             this.handleNewTask(task);
         };
 
-        this.signalRService.onReceiveLocation = (driverId, lat, lng) => {
-            this.addMessage(`Водитель ${driverId}: ${lat.toFixed(4)}, ${lng.toFixed(4)}`);
-            this.updateDriverOnMap(driverId, lat, lng);
+        this.signalRService.onReceiveDriverLocation = () => {
+            //this.addMessage(`Водитель ${driverId}: ${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+            this.getAndDrawDriverRoute(this.driverId)
         };
     }
 
@@ -70,10 +73,31 @@ class DriverApp {
         });
         
         document.getElementById('getRouteBtn').addEventListener('click', () => {
-            const driverId = parseInt(prompt('Введите ID водителя:'));
-            if (!isNaN(driverId)) {
-                this.getAndDrawDriverRoute(driverId);
+            if (!isNaN(this.driverId)) {
+                this.getAndDrawDriverRoute(this.driverId);
             }
+        });
+
+        document.getElementById("setLocationBtn").addEventListener('click', () => {
+
+            const input = prompt("Введите координаты через пробел:");
+
+            if (input) {
+                const coords = this.parseCoordinates(input)
+                if (!isNaN(coords[0])) {
+                    console.log("Широта:", coords[0]);
+                    console.log("Долгота:", coords[1]);
+                    this.mapService.driverX = coords[0];
+                    this.mapService.driverY = coords[1];
+                    this.mapService.redrawMap();
+                    this.signalRService.sendLocation(this.driverId, Number(coords[0]), Number(coords[1]));
+                }
+            }
+            
+
+            //const lat = parseFloat(prompt('Введите широту'));
+            //const log = parseFloat(prompt('Введите долготу'));
+            
         });
 
         document.getElementById('clearRouteBtn').addEventListener('click', () => {
@@ -82,6 +106,25 @@ class DriverApp {
                 this.clearDriverRoute(driverId);
             }
         });
+    }
+
+    parseCoordinates(input) {
+        const coords = input.trim().split(/\s+/); // Разделяем по пробелам
+    
+        if (coords.length === 2) {
+            const lat = parseFloat(coords[0]);
+            const lng = parseFloat(coords[1])
+            if (!isNaN(lat) && !isNaN(lng)) {
+                //console.log("Широта:", lat);
+                //console.log("Долгота:", lng);
+                // Используем координаты
+                return coords;
+            } else {
+                alert("Ошибка: введите числа в правильном формате");
+            }
+        } else {
+            alert("Ошибка: введите ровно два числа через пробел");
+        }
     }
 
     async connectToServer() {
@@ -182,7 +225,7 @@ class DriverApp {
     }
 
     updateDriverOnMap(driverId, lat, lng) {
-        // Здесь будет обновление карты
+        // Здесь будет обновление карты 
         console.log(`Driver ${driverId} at:`, lat, lng);
     }
 

@@ -56,9 +56,8 @@ public class DriverHub : Hub
 	public async Task SubscribeToOperatorUpdates()
 	{
 		try {
-			Console.WriteLine($"Operator {Context.ConnectionId} subscribed");
-			await Groups.AddToGroupAsync(Context.ConnectionId, "operators");
-
+			Console.WriteLine($"Operator subscribed");
+			await Groups.AddToGroupAsync(Context.ConnectionId, "operator");
 			await Clients.Caller.SendAsync("Subscribed", "Subscribed as operator");
 		}
 		catch (Exception ex) {
@@ -79,13 +78,33 @@ public class DriverHub : Hub
 		}
 	}
 
-	public async Task SetDriverLocation(int driverId, int crossroadId)
+	public async Task SetDriverLocation(int driverId, double lat, double lng)
 	{
 		try {
-			await roadMapService.SetDriverLocation(driverId, crossroadId);
+			Console.WriteLine($"Driver-{driverId} is calling for new crossroad");
+			var newCrossroad = await roadMapService.FindNearestCrossroad(lat, lng);
+			if (newCrossroad is not null) {
+				Console.WriteLine($"Driver-{driverId} is now on crossroad-{newCrossroad.Id}");
+				await roadMapService.SetDriverLocation(driverId, newCrossroad.Id);
+				//var driverDirection = await roadMapService.GetDriverDirections(driverId);
+				Console.WriteLine($"New direction for driver-{driverId}");
+				await this.Clients.Group("operator").SendAsync("ReceiveDriverLocation", driverId);
+				await this.Clients.Group($"driver-{driverId}").SendAsync("ReceiveDriverLocation");
+			}
 		}
 		catch (Exception ex) {
-			Console.WriteLine($"Exception in SetDriverLocation: {ex.Message}");
+			Console.WriteLine($"================= Exception in SetDriverLocation: {ex.Message}");
+		}
+	}
+
+	public async Task GetDriversId()
+	{
+		try {
+			var driversId = await taskService.GetDriversId();
+			await this.Clients.Group("operator").SendAsync("ReceiveDriversId", driversId);
+		}
+		catch (Exception ex) {
+			Console.WriteLine($"Exception in GetDriversId: {ex.Message}");
 		}
 	}
 }

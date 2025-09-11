@@ -15,7 +15,8 @@ public class RoadMapService(
 	DriverTasksRepository driverTasksRepository,
 	WorkTaskService workTaskService)
 {
-
+	const double CROSSROAD_AREA = 2.0;
+	  
 	public async Task<List<MapPoint>> GetMapPoints()
 	{
 		var crossroads = await roadMapRepository.GetCrossroads();
@@ -58,11 +59,16 @@ public class RoadMapService(
 		var facilities = roadMapRepository.GetFacilities().Result;
 		int csCount = crossroads.Count();
 		var roads = roadMapRepository.GetRoads().Result;
-		var crossroadsMap = new int[csCount, csCount];
+		var crossroadsMap = new double[csCount, csCount];
 		for (int i = 0; i < csCount; i++) {
 			for (int j = 0; j < csCount; j++) {
-				var roadAB = roads.FirstOrDefault(road => road.CrossroadAId == crossroads[i].Id && road.CrossroadBId == crossroads[j].Id);
-				crossroadsMap[i, j] = roadAB is null ? 0 : roadAB.Length;
+				if (crossroadsMap[i, j] == 0.0) {
+					var roadAB = roads.FirstOrDefault(road => road.CrossroadAId == crossroads[i].Id && road.CrossroadBId == crossroads[j].Id);
+					if (!(roadAB is null)) {
+						crossroadsMap[i, j] = roadAB.Length;
+						crossroadsMap[j, i] = roadAB.Length;
+					}
+				}
 			}
 		}
 
@@ -94,7 +100,7 @@ public class RoadMapService(
 		return driverDirections;
 	}
 
-	public static List<int> FindShortestPath(int[,] crossroadsMap, int crossroadStart, int crossroadEnd)
+	public static List<int> FindShortestPath(double[,] crossroadsMap, int crossroadStart, int crossroadEnd)
 	{
 		int n = crossroadsMap.GetLength(0);
 
@@ -103,19 +109,19 @@ public class RoadMapService(
 			throw new ArgumentException("Некорректные начальная или конечная точка.");
 
 		// Инициализация
-		int[] distances = new int[n];
+		double[] distances = new double[n];
 		int[] previous = new int[n];
 		bool[] visited = new bool[n];
 
 		for (int i = 0; i < n; i++) {
-			distances[i] = int.MaxValue;
+			distances[i] = double.MaxValue;
 			previous[i] = -1;
 		}
 		distances[crossroadStart] = 0;
 
 		// Приоритетная очередь для выбора вершины с минимальным расстоянием
-		var priorityQueue = new SortedSet<(int distance, int node)>();
-		priorityQueue.Add((0, crossroadStart));
+		var priorityQueue = new SortedSet<(double distance, int node)>();
+		priorityQueue.Add((0.0, crossroadStart));
 
 		while (priorityQueue.Count > 0) {
 			var (currentDist, u) = priorityQueue.Min;
@@ -130,11 +136,11 @@ public class RoadMapService(
 
 			// Перебор всех соседей
 			for (int v = 0; v < n; v++) {
-				int weight = crossroadsMap[u, v];
+				double weight = crossroadsMap[u, v];
 				if (weight == 0 || u == v) // Нет пути или петля
 					continue;
 
-				int newDist = distances[u] + weight;
+				double newDist = distances[u] + weight;
 				if (newDist < distances[v]) {
 					distances[v] = newDist;
 					previous[v] = u;
@@ -144,7 +150,7 @@ public class RoadMapService(
 		}
 
 		// Восстановление пути
-		if (distances[crossroadEnd] == int.MaxValue)
+		if (distances[crossroadEnd] == double.MaxValue)
 			return null; // Путь не найден
 
 		var path = new List<int>();
@@ -173,5 +179,24 @@ public class RoadMapService(
 		driver.CrossroadId = crossroad.Id;
 
 		await driverTasksRepository.SetDriverAsync(driver);
+	}
+
+	public async Task<Crossroad?> FindNearestCrossroad(double lat, double lng)
+	{
+		var crossroads = await roadMapRepository.GetCrossroads();
+		return crossroads.FirstOrDefault(crossroad => {
+			var coords = new Coordinates();
+			var parts = crossroad.Coords.Split(',');
+			coords.Latitude = double.Parse(parts[0].Trim());
+			coords.Longitude = double.Parse(parts[1].Trim());
+			double delta = Math.Sqrt((coords.Latitude - lat) * (coords.Latitude - lat) + (coords.Longitude - lng) * (coords.Longitude - lng));
+			return delta < CROSSROAD_AREA;
+		});
+	}
+
+	public class Coordinates
+	{
+		public double Latitude { get; set; }
+		public double Longitude { get; set; }
 	}
 }

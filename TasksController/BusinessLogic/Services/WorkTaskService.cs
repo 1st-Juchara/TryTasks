@@ -39,6 +39,15 @@ public class WorkTaskService(
 		return driverTasksRepository.GetTasksAsync().Result.Where(worktask => worktask.DriverId == driverId).ToList();
 	}
 
+	public async Task<List<int>> GetDriversId()
+	{
+		var driversId = new List<int>();
+		var drivers = await driverTasksRepository.GetDriversAsync();
+		foreach (var driver in drivers) {
+			driversId.Add(driver.Id);
+		}
+		return driversId;
+	}
 	//public async Task ChangeTaskState(int driverId)
 	//{
 	//	if ()

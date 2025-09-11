@@ -23,9 +23,13 @@ class SignalRService {
             this.onReceiveNewTask(task);
         });
 
-        // Получение локации водителя
-        this.connection.on("ReceiveLocation", (driverId, lat, lng) => {
-            this.onReceiveLocation(driverId, lat, lng);
+        //// Получение локации водителя
+        //this.connection.on("ReceiveLocation", (driverId, lat, lng) => {
+        //    this.onReceiveLocation(driverId, lat, lng);
+        //});
+
+        this.connection.on("ReceiveDriverLocation", (coords) => {
+            this.onReceiveDriverLocation();
         });
 
         // События подключения
@@ -81,7 +85,7 @@ class SignalRService {
         if (!this.isConnected) {
             throw new Error('Not connected to server');
         }
-        return await this.connection.invoke("SendLocation", driverId, lat, lng);
+        return await this.connection.invoke("SetDriverLocation", driverId, lat, lng);
     }
     
     async getDriverDirection(driverId) {
@@ -98,7 +102,7 @@ class SignalRService {
     onReconnected() {}
     onConnectionError(error) {}
     onReceiveNewTask(task) {}
-    onReceiveLocation(driverId, lat, lng) {}
+    onReceiveDriverLocation() {}
 }
 
 // Создаем глобальный экземпляр

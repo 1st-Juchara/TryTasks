@@ -1,5 +1,7 @@
 class MapService {
     constructor(canvasId) {
+        this.signalRService = signalRService;
+
         this.canvas = document.getElementById(canvasId);
         this.ctx = this.canvas.getContext('2d');
         this.mapPoints = []; // Все точки карты
@@ -11,6 +13,9 @@ class MapService {
         this.MinX = 99999;
         this.MaxY = -99999;
         this.MinY = 99999;
+
+        this.driverX = -999;
+        this.driverY = -999;
         
         this.roads = [];
         this.roadColor = '#00681cff'; // Цвет дорог
@@ -202,14 +207,20 @@ class MapService {
         
         this.ctx.restore();
     }
-
+    //111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
     drawRouteLabel = (points, driverId, color) => {
         if (points.length === 0) return;
+        if (this.driverX === -999 || this.driverY === -999)
+        {
+            this.driverX = points[0].x;
+            this.driverY = points[0].y;
+        }
+        console.log(`${this.driverX} === ${this.driverY}`);
         
         // Берем первую точку для подписи
         const firstPoint = points[0];
-        const x = this.scale * ((firstPoint.x - this.MinX) / (this.MaxX - this.MinX) + 1);
-        const y = this.scale * ((this.MaxY - firstPoint.y) / (this.MaxY - this.MinY) + 1);
+        const x = this.scale * ((this.driverX - this.MinX) / (this.MaxX - this.MinX) + 1);
+        const y = this.scale * ((this.MaxY - this.driverY) / (this.MaxY - this.MinY) + 1);
         
         this.ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
         this.ctx.strokeStyle = color;
@@ -365,8 +376,8 @@ class MapService {
 
     // Отрисовка водителя
     drawDriver = (driverId, driver) => {
-        const x = this.scale * ((point.x - this.MinX) / (this.MaxX - this.MinX) + 1);
-        const y = this.scale * ((this.MaxY - point.y) / (this.MaxY - this.MinY) + 1);
+        const x = this.scale * ((this.driverX - this.MinX) / (this.MaxX - this.MinX) + 1);
+        const y = this.scale * ((this.MaxY - this.driverY) / (this.MaxY - this.MinY) + 1);
         
         this.ctx.fillStyle = driver.color;
         this.ctx.strokeStyle = '#c0392b';
@@ -385,7 +396,7 @@ class MapService {
         this.ctx.fillStyle = '#2c3e50';
         this.ctx.font = '10px Arial';
         this.ctx.textBaseline = 'bottom';
-        this.ctx.fillText(`🚗 ${driverId}`, x + 8, y - 8);
+        this.ctx.fillText(`🚗 ${driverId}`, x + 9, y - 8);
     }
 
     checkMapBorder = (point) => {
@@ -577,6 +588,11 @@ class MapService {
         this.ctx.lineTo(endX, endY);
         this.ctx.stroke();
     }
+
+    //TODO
+    //changeDriverLocation = async (driverId, lat, log) => {
+    //    
+    //}
 
     setupEventListeners = () => {
         // Клик по точке для информации
