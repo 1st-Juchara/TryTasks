@@ -7,7 +7,7 @@ class MapService {
         this.mapPoints = []; // Все точки карты
         this.facilities = new Map(); // Точки с установками
         this.crossroads = []; // Точки без установок (перекрестки)
-        this.drivers = new Map(); // Водители
+        //this.drivers = new Map(); // Водители
         this.scale = 250;
         this.MaxX = -99999;
         this.MinX = 99999;
@@ -21,8 +21,8 @@ class MapService {
         this.roadColor = '#00681cff'; // Цвет дорог
         this.roadWidth = 3; // Толщина линий дорог
 
-        this.routes = new Map(); // Храним маршруты по driverId
-        this.routeColors = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6'];
+        this.routes = []; // Храним маршруты по driverId
+        this.routeColor = '#e74c3c';
         this.routeWidth = 5;
 
         this.initializeCanvas();
@@ -66,7 +66,7 @@ class MapService {
      * @param {number} driverId - ID водителя
      * @param {Array} coordinates - массив координат ["x, y", "x, y", ...]
      */
-    addDriverRoute = (driverId, coordinates) => {
+    addDriverRoute = (coordinates) => {
         if (!coordinates || !Array.isArray(coordinates)) {
             console.error('Некорректные координаты маршрута:', coordinates);
             return;
@@ -76,35 +76,27 @@ class MapService {
         const parsedRoute = coordinates.map(coord => this.parseCoordinates(coord));
         
         // Сохраняем маршрут
-        this.routes.set(driverId, {
-            points: parsedRoute,
-            color: this.getRouteColor(driverId),
-            visible: true
-        });
+        this.routes = parsedRoute;
 
-        console.log(`Добавлен маршрут для водителя ${driverId}: ${parsedRoute.length} точек`);
+        console.log(`Добавлен маршрут для водителя ${this.driverId}: ${parsedRoute.length} точек`);
         this.redrawMap(); // Перерисовываем карту
     }
 
     removeDriverRoute = (driverId) => {
-        this.routes.delete(driverId);
+        this.routes = [];
         this.redrawMap();
     }
 
     drawRoutes = () => {
-        if (!this.ctx || this.routes.size === 0) return;
-
-        this.routes.forEach((route, driverId) => {
-            if (route.visible) {
-                this.drawRoute(route, driverId);
-            }
-        });
+        //console.log(`Routes cnt: ${this.routes.points.length}}`)
+        if (!this.ctx || this.routes.length === 0) return;
+        this.drawRoute();
     }
 
-    drawRoute = (route, driverId) => {
-        if (route.points.length < 2) return;
-
-        this.ctx.strokeStyle = route.color;
+    drawRoute = () => {
+        if (this.routes.length < 2) return;
+        console.log(`AAAAAA EMAE дорога рисуется!!!!`);
+        this.ctx.strokeStyle = this.routeColor;
         this.ctx.lineWidth = this.routeWidth;
         this.ctx.lineCap = 'round';
         this.ctx.lineJoin = 'round';
@@ -114,14 +106,14 @@ class MapService {
         this.ctx.beginPath();
         
         // Первая точка
-        const firstPoint = route.points[0];
+        const firstPoint = this.routes[0];
         const startX = firstPoint.x * this.scale + this.offsetX;
         const startY = firstPoint.y * this.scale + this.offsetY;
         this.ctx.moveTo(startX, startY);
 
         // Рисуем линии между точками
-        for (let i = 1; i < route.points.length; i++) {
-            const point = route.points[i];
+        for (let i = 1; i < this.routes.length; i++) {
+            const point = this.routes[i];
             const x = this.scale * ((point.x - this.MinX) / (this.MaxX - this.MinX) + 1);
             const y = this.scale * ((this.MaxY - point.y) / (this.MaxY - this.MinY) + 1);
             this.ctx.lineTo(x, y);
@@ -130,19 +122,19 @@ class MapService {
         this.ctx.stroke();
 
         // Рисуем точки маршрута
-        this.drawRoutePoints(route.points, route.color);
+        this.drawRoutePoints();
         
         // Рисуем стрелки направления
-        this.drawRouteArrows(route.points, route.color);
+        this.drawRouteArrows();
         
         // Подписываем маршрут
-        this.drawRouteLabel(route.points, driverId, route.color);
+        this.drawRouteLabel();
     }
 
-    drawRoutePoints = (points, color) => {
-        this.ctx.fillStyle = color;
+    drawRoutePoints = () => {
+        this.ctx.fillStyle = this.routeColor;
         
-        points.forEach(point => {
+        this.routes.forEach(point => {
 
             const x = this.scale * ((point.x - this.MinX) / (this.MaxX - this.MinX) + 1);
             const y = this.scale * ((this.MaxY - point.y) / (this.MaxY - this.MinY) + 1);
@@ -158,17 +150,17 @@ class MapService {
         });
     }
 
-    drawRouteArrows = (points, color) => {
-        if (points.length < 2) return;
+    drawRouteArrows = () => {
+        if (this.routes.length < 2) return;
 
-        this.ctx.fillStyle = color;
+        this.ctx.fillStyle = this.routeColor;
         this.ctx.strokeStyle = 'white';
         this.ctx.lineWidth = 1;
 
         // Рисуем стрелки через каждые 3 сегмента
-        for (let i = 0; i < points.length - 1; i += 3) {
-            const start = points[i];
-            const end = points[i + 1];
+        for (let i = 0; i < this.routes.length - 1; i += 3) {
+            const start = this.routes[i];
+            const end = this.routes[i + 1];
             
             const startX = this.scale * ((start.x - this.MinX) / (this.MaxX - this.MinX) + 1);
             const startY = this.scale * ((this.MaxY - start.y) / (this.MaxY - this.MinY) + 1);
@@ -207,23 +199,24 @@ class MapService {
         
         this.ctx.restore();
     }
+
     //111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
-    drawRouteLabel = (points, driverId, color) => {
-        if (points.length === 0) return;
+    drawRouteLabel = () => {
+        if (this.routes.length === 0) return;
         if (this.driverX === -999 || this.driverY === -999)
         {
-            this.driverX = points[0].x;
-            this.driverY = points[0].y;
+            this.driverX = this.routes[0].x;
+            this.driverY = this.routes[0].y;
         }
         console.log(`${this.driverX} === ${this.driverY}`);
         
         // Берем первую точку для подписи
-        const firstPoint = points[0];
+        const firstPoint = this.routes[0];
         const x = this.scale * ((this.driverX - this.MinX) / (this.MaxX - this.MinX) + 1);
         const y = this.scale * ((this.MaxY - this.driverY) / (this.MaxY - this.MinY) + 1);
         
         this.ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-        this.ctx.strokeStyle = color;
+        this.ctx.strokeStyle = this.routeColor;
         this.ctx.lineWidth = 2;
         
         // Фон
@@ -233,16 +226,16 @@ class MapService {
         this.ctx.stroke();
         
         // Текст
-        this.ctx.fillStyle = color;
+        this.ctx.fillStyle = this.routeColor;
         this.ctx.font = 'bold 12px Arial';
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
-        this.ctx.fillText(`🚗 ${driverId}`, x, y - 15);
+        this.ctx.fillText(`🚗 Вы здесь`, x, y - 15);
     }
 
-    getRouteColor = (driverId) => {
-        return this.routeColors[driverId % this.routeColors.length];
-    }
+    //getRouteColor = () => {
+    //    return this.routeColors[this.driverId % this.routeColors.length];
+    //}
 
 
 
@@ -375,11 +368,11 @@ class MapService {
     }
 
     // Отрисовка водителя
-    drawDriver = (driverId, driver) => {
+    drawDriver = () => {
         const x = this.scale * ((this.driverX - this.MinX) / (this.MaxX - this.MinX) + 1);
         const y = this.scale * ((this.MaxY - this.driverY) / (this.MaxY - this.MinY) + 1);
         
-        this.ctx.fillStyle = driver.color;
+        this.ctx.fillStyle = this.routeColor;
         this.ctx.strokeStyle = '#c0392b';
         this.ctx.lineWidth = 2;
         
@@ -396,7 +389,7 @@ class MapService {
         this.ctx.fillStyle = '#2c3e50';
         this.ctx.font = '10px Arial';
         this.ctx.textBaseline = 'bottom';
-        this.ctx.fillText(`🚗 ${driverId}`, x + 9, y - 8);
+        this.ctx.fillText(`🚗 ${this.driverId}`, x + 9, y - 8);
     }
 
     checkMapBorder = (point) => {
@@ -414,30 +407,35 @@ class MapService {
     redrawMap = () => {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.drawGrid();
+        console.log("Грид ходит в подкузниках");
 
         // дорорги
         this.drawRoads();
+        console.log("Кролик");
 
         // маршруты
         this.drawRoutes();
+        console.log("Нигер");
         
         // перекрестки (подложка)
         this.crossroads.forEach(crossroad => {
             this.drawCrossroad(crossroad);
         });
+        console.log("Двойная банда");
         
         // Затем установки
         this.facilities.forEach(facility => {
             this.drawFacility(facility);
         });
+        console.log("ИииееееАаа");
         
-        // Затем водителей (поверх всего)
-        this.drivers.forEach((driver, driverId) => {
-            this.drawDriver(driverId, driver);
-        });
+        // Затем водителя (поверх всего)
+        this.drawDriver();
+        console.log("Что ты сказал");
         
         // Легенда
         this.drawLegend();
+        console.log("Репка");
     }
 
     // Отрисовка легенды

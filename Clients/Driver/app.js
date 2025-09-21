@@ -184,10 +184,9 @@ class DriverApp {
             
             // Получаем маршрут через SignalR
             const routeCoordinates = await this.signalRService.getDriverDirection(driverId);
-            
             if (routeCoordinates && routeCoordinates.length > 0) {
                 // Передаем координаты в MapService для отрисовки
-                this.mapService.addDriverRoute(driverId, routeCoordinates);
+                this.mapService.addDriverRoute(routeCoordinates);
                 this.addMessage(`✅ Маршрут водителя ${driverId} получен: ${routeCoordinates.length} точек`);
             } else {
                 this.addMessage(`ℹ️ У водителя ${driverId} нет активного маршрута`);
