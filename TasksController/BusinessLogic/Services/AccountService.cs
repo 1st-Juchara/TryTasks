@@ -51,17 +51,17 @@ public class AccountService(
 	{
 		var accounts = accountRepository.GetAccountsAsync().Result;
 		var states = driverTasksRepository.GetDriverStatesAsync().Result;
-		var facilities = roadMapRepository.GetFacilities().Result;
+		var facilities = roadMapRepository.GetFacilitiesAsync().Result;
 		var garage = facilities.FirstOrDefault(fcl => fcl.Name == "Гараж");
 		if (garage is null)
 			return OperResult.Fail("Гараж не обнаружен в БД");
 
 		var account = accounts.Where(account => account.UserName == userName).First();
-		var state = states.Where(state => state.Name == "Отсутствует");
+		var state = states.FirstOrDefault(state => state.Name == "Отсутствует");
 
 		var driver = new Driver {
 			AccountId = account.Id,
-			StateId = 3,
+			StateId = state.Id, 
 			CrossroadId = garage.CrossroadId
 		};
 

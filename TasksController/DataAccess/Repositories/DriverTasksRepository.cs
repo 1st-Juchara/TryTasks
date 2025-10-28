@@ -29,12 +29,27 @@ public class DriverTasksRepository(AppContext context)
 
 	public async Task<List<DriverState>> GetDriverStatesAsync(CancellationToken cancellationToken = default)
 	{
-		return await context.DriverStates.ToListAsync(cancellationToken);
+		return await context.DriverStates.AsNoTracking().ToListAsync(cancellationToken);
+	}
+
+	public async Task<DriverState> GetDriverStateByIdAsync(int id, CancellationToken cancellationToken = default)
+	{
+		return await context.DriverStates.AsNoTracking().FirstOrDefaultAsync(state => state.Id == id, cancellationToken);
+	}
+
+	public async Task<DriverState> GetDriverStateByNameAsync(string name, CancellationToken cancellationToken = default)
+	{
+		return await context.DriverStates.AsNoTracking().FirstOrDefaultAsync(state => state.Name == name, cancellationToken);
 	}
 
 	public async Task<List<Driver>> GetDriversAsync(CancellationToken cancellationToken = default)
 	{
 		return await context.Drivers.ToListAsync(cancellationToken);
+	}
+
+	public async Task<Driver> GetDriverByIdAsync(int id, CancellationToken cancellationToken = default)
+	{
+		return await context.Drivers.FirstOrDefaultAsync(driver => driver.Id == id, cancellationToken);
 	}
 
 	public async Task AddWorkTaskAsync(WorkTask task, CancellationToken cancellationToken = default)
@@ -48,6 +63,11 @@ public class DriverTasksRepository(AppContext context)
 		return await context.Tasks.ToListAsync();
 	}
 
+	public async Task<WorkTask> GetTaskByIdAsync(int id, CancellationToken cancellationToken = default)
+	{
+		return await context.Tasks.FirstOrDefaultAsync(task => task.Id == id, cancellationToken);
+	}
+
 	public async Task DeleteTaskAsync(WorkTask task, CancellationToken cancellationToken = default)
 	{
 		context.Tasks.Remove(task);
@@ -56,6 +76,11 @@ public class DriverTasksRepository(AppContext context)
 
 	public async Task<List<TaskType>> GetTaskTypesAsync(CancellationToken cancellationToken = default)
 	{
-		return await context.TaskTypes.ToListAsync();
+		return await context.TaskTypes.AsNoTracking().ToListAsync();
+	}
+
+	public async Task<TaskType> GetTaskTypeById(int id, CancellationToken cancellationToken = default)
+	{
+		return await context.TaskTypes.AsNoTracking().FirstOrDefaultAsync(taskType => taskType.Id == id);
 	}
 }

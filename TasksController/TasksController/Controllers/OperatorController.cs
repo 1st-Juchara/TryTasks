@@ -24,44 +24,63 @@ public class OperatorController : ControllerBase
 		this.workTaskService = workTaskService;
 	}
 
+	// Добавить задачу определённому водителю
 	[HttpPost("create_worktask")]
 	public async Task<IActionResult> CreateWorkTask([FromBody] WorkTaskRequest request)
 	{
-		var res = await workTaskService.AddNewWorkTask(request.DriverId, request.TypeId, request.FacilityFromId, request.FacilityToId);
-
-		if (res != null && res.IsSuccess) {
-
-			var newWorkTask = new WorkTask {
-				DriverId = request.DriverId,
-				TypeId = request.TypeId,
-				FacilityFromId = request.FacilityFromId,
-				FacilityToId = request.FacilityToId
-			};
-			await _hubContext.Clients.Group($"driver-{request.DriverId}")
-			.SendAsync("ReceiveNewTask", newWorkTask);
-			return Ok(res);
+		try {
+			var newWorkTask = await workTaskService.AddWorkTask(request.TypeId, request.FacilityFromId, request.FacilityToId);
+			return Ok(newWorkTask);
 		}
-		else {
-			return BadRequest(res.Error);
+		catch (Exception e) {
+			return BadRequest(e.Message);
 		}
 	}
 
+	// Добавить задачу определённому водителю
+	[HttpPost("create_driver_worktask")]
+	public async Task<IActionResult> CreateDriverWorkTask([FromBody] DriverWorkTaskRequest request)
+	{
+		try {
+			var newWorkTask = await workTaskService.AddDriverWorkTask(request.DriverId, request.TypeId, request.FacilityFromId, request.FacilityToId);
+			return Ok(newWorkTask);
+		}
+		catch (Exception e) {
+			return BadRequest(e.Message);
+		}
+	}
+
+	// Проверка работы вэб сокетов подключенного водителя
 	[HttpPost("test_socket_connection")]
 	public async Task<IActionResult> TestSocketConnection(int id)
 	{
-		
 		await _hubContext.Clients.Group($"driver-{id}")
 		.SendAsync("ReceiveNewTask", "");
 		return Ok();
 	}
 
+	// Получить задачи водителя
 	[HttpGet("get_driver_worktasks")]
 	public async Task<IActionResult> GetWorkTasks(int driverId)
 	{
-		var res = await workTaskService.GetDriverTasks(driverId);
-		if (res != null)
+		try {
+			var res = await workTaskService.GetDriverTasks(driverId);
 			return Ok(res);
-		else
-			return BadRequest();
+		}
+		catch (Exception e) {
+			return BadRequest(e.Message);
+		}
+	}
+
+	[HttpPost("end_driver_shift")]
+	public async Task<IActionResult> EndDriverShift(int driverId)
+	{
+		try {
+			var res = await workTaskService.EndDriverShift(driverId);
+			return Ok(res);
+		}
+		catch (Exception e) {
+			return BadRequest(e.Message);
+		}
 	}
 }

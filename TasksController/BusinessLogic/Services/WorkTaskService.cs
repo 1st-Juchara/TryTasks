@@ -5,33 +5,131 @@ using System.Text;
 using System.Threading.Tasks;
 using AuditServices;
 using DataAccess.Models.Tasks;
+using DataAccess.Models.Drivers;
 using DataAccess.Repositories;
+using Microsoft.AspNetCore.SignalR;
+using TasksController;
+using Microsoft.OpenApi.Validations;
+using DataAccess.Models.RoadMap;
+using System.ComponentModel.DataAnnotations;
 
 namespace BusinessLogic.Services;
 
 public class WorkTaskService(
 	DriverTasksRepository driverTasksRepository,
-	RoadMapRepository roadMapRepository)
+	RoadMapRepository roadMapRepository,
+	IHubContext<DriverHub> _hubContext)
 {
-	public async Task<OperResult> AddNewWorkTask(int driverId, int typeId, int facilityFromId, int facilityToId)
-	{
-		if (driverTasksRepository.GetDriversAsync().Result.All(driver => driver.Id != driverId))
-			return OperResult.Fail("Нет такого водителя");
-		if (driverTasksRepository.GetTaskTypesAsync().Result.All(taskType => taskType.Id != driverId))
-			return OperResult.Fail("Нет такого типа задач");
-		if (roadMapRepository.GetFacilities().Result.All(facility => facility.Id != facilityFromId))
-			return OperResult.Fail("Первый пункт назначения остутствует");
-		if (roadMapRepository.GetFacilities().Result.All(facility => facility.Id != facilityToId))
-			return OperResult.Fail("Второй пункт назначения остутствует");
 
+	private async Task WakeUpDriver(Driver driver, WorkTask workTask)
+	{
+		var enRouteState = await driverTasksRepository.GetDriverStateByNameAsync("В пути");
+		var workingState = await driverTasksRepository.GetDriverStateByNameAsync("В работе");
+		var waitingState = await driverTasksRepository.GetDriverStateByNameAsync("Ожидает");
+		var emptyState = await driverTasksRepository.GetDriverStateByNameAsync("Отсутствует");
+
+		if (driver.StateId == emptyState.Id)
+			throw new Exception("Driver is currently not working");
+
+		if (driver.StateId == waitingState.Id)
+			driver.StateId = enRouteState.Id;
+
+		var crossroad = await roadMapRepository.GetCrossroadByIdAsync(driver.CrossroadId);
+		var facility = await roadMapRepository.GetCrossroadByIdAsync(crossroad.Id);
+
+		if (facility is not null && (facility.Id == workTask.FacilityFromId))
+			driver.StateId = workingState.Id;
+		
+		await driverTasksRepository.SetDriverAsync(driver);
+		await CheckDriverStartCrossroad(driver, crossroad);
+	}
+
+	private async Task CheckDriverStartCrossroad(Driver driver, Crossroad crossroad)
+	{
+		var states = await driverTasksRepository.GetDriverStatesAsync();
+		if (driver.CrossroadId == crossroad.Id) {
+			driver.StateId = states.FirstOrDefault(state => state.Name == "В работе").Id;
+		}
+		await driverTasksRepository.SetDriverAsync(driver);
+	}
+
+	private async Task CheckWorkTaskParams(WorkTask workTask, bool hasDriver)
+	{
+		if (hasDriver) {
+			var driver = await driverTasksRepository.GetDriverByIdAsync(workTask.DriverId);
+			if (driver is null)
+				throw new Exception("Нет такого водителя");
+		}
+
+		var workTaskTypes = await driverTasksRepository.GetTaskTypesAsync();
+		if (workTaskTypes.All(taskType => taskType.Id != workTask.TypeId))
+			throw new Exception("Нет такого типа задачи");
+		var facilities = await roadMapRepository.GetFacilitiesAsync();
+		var facilityFrom = facilities.FirstOrDefault(facility => facility.Id == workTask.FacilityFromId);
+		var facilityTo = facilities.FirstOrDefault(facility => facility.Id == workTask.FacilityToId);
+		if (facilityFrom is null)
+			throw new Exception("Нет такого пункта А");
+		if (facilityTo is null)
+			throw new Exception("Нет такого пункта B");
+		if (facilityFrom.Id == facilityTo.Id)
+			throw new Exception("Пункты A и B совпадают");
+	}
+
+	public async Task<WorkTask> AddWorkTask(int typeId, int facilityFromId, int facilityToId)
+	{
+		var drivers = (await driverTasksRepository.GetDriversAsync()).ToList();
+		var finishedState = await driverTasksRepository.GetDriverStateByNameAsync("Отсутствует");
+		var waitingState = await driverTasksRepository.GetDriverStateByNameAsync("Ожидает");
+		var enRouteState = await driverTasksRepository.GetDriverStateByNameAsync("В пути");
+		var workingState = await driverTasksRepository.GetDriverStateByNameAsync("В работе");
+
+		// Сначала пустые
+		var waitingDrivers = drivers.Where(driver => driver.StateId == waitingState.Id);
+		if (waitingDrivers.Any()) {
+			var chosenOne = waitingDrivers.First();
+			return await AddDriverWorkTask(chosenOne.Id, typeId, facilityFromId, facilityToId);
+		}
+		
+		// Потом те, у кого меньше
+		var activeDrivers = drivers.Where(driver => (driver.StateId == enRouteState.Id) || (driver.StateId == workingState.Id));
+		if (activeDrivers.Any()) {
+			int minWorkTasks = 999;
+			int chosenOneId = -1; 
+			foreach (var driver in activeDrivers) {
+				var allWorkTasks = (await driverTasksRepository.GetTasksAsync()).ToList();
+				var driverTasks = allWorkTasks.Where(workTask => workTask.DriverId == driver.Id);
+				if (driverTasks.Count() < minWorkTasks) {
+					minWorkTasks = driverTasks.Count();
+					chosenOneId = driver.Id;
+				}
+			}
+			return await AddDriverWorkTask(chosenOneId, typeId, facilityFromId, facilityToId);
+		}
+
+		// Если никого нет - ошибка
+		throw new Exception("There is no drivers...");
+	}
+
+	public async Task<WorkTask> AddDriverWorkTask(int driverId, int typeId, int facilityFromId, int facilityToId)
+	{
 		var newWorkTask = new WorkTask {
 			DriverId = driverId,
 			TypeId = typeId,
 			FacilityFromId = facilityFromId,
 			FacilityToId = facilityToId
 		};
+
+		await CheckWorkTaskParams(newWorkTask, true);
+
+		var crossroads = await roadMapRepository.GetCrossroadsAsync();
+		var crossroad = crossroads.FirstOrDefault(crossroad => crossroad.Id == newWorkTask.FacilityFromId);
+		var driver = await driverTasksRepository.GetDriverByIdAsync(newWorkTask.DriverId);
+
+		await WakeUpDriver(driver, newWorkTask);
 		await driverTasksRepository.AddWorkTaskAsync(newWorkTask);
-		return OperResult.Ok();
+		await _hubContext.Clients.Group($"driver-{driverId}")
+			.SendAsync("ReceiveNewTask", newWorkTask);
+		return newWorkTask;
 	}
 
 	public async Task<List<WorkTask>> GetDriverTasks(int driverId)
@@ -48,6 +146,31 @@ public class WorkTaskService(
 		}
 		return driversId;
 	}
+
+	public async Task<string> EndDriverShift(int driverId)
+	{
+		var drivers = await driverTasksRepository.GetDriversAsync();
+		var driver = drivers.FirstOrDefault(driver => driver.Id == driverId);
+		if (driver is null) {
+			throw new Exception("Driver not found");
+		}
+		var driverStates = await driverTasksRepository.GetDriverStatesAsync();
+		if ((driver.StateId == driverStates.FirstOrDefault(state => state.Name == "В пути").Id) ||
+			(driver.StateId == driverStates.FirstOrDefault(state => state.Name == "В работе").Id)) {
+			throw new Exception("Driver state must be 'Ожидает'");
+		}
+		if (driver.StateId == driverStates.FirstOrDefault(state => state.Name == "Отсутствует").Id) {
+			throw new Exception("Driver already finished his shift");
+		}
+
+		driver.StateId = driverStates.FirstOrDefault(state => state.Name == "Отсутствует").Id;
+		await driverTasksRepository.SetDriverAsync(driver);
+		await _hubContext.Clients.Group($"driver-{driverId}")
+			.SendAsync("EndWorkShift");
+
+		return $"Driver '{driverId}' is now 'Отсутствует'";
+	}
+
 	//public async Task ChangeTaskState(int driverId)
 	//{
 	//	if ()

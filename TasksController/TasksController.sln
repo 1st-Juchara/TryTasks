@@ -11,6 +11,11 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BusinessLogic", "BusinessLo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AuditServices", "AuditServices\AuditServices.csproj", "{0306A53A-64A6-48AB-9655-CC41865A9FF9}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Элементы решения", "Элементы решения", "{4040B8E6-A402-4C3C-A2BC-D93403EE2FED}"
+	ProjectSection(SolutionItems) = preProject
+		TODO_List.txt = TODO_List.txt
+	EndProjectSection
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU

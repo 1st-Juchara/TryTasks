@@ -70,7 +70,7 @@ public class DriverHub : Hub
 	{
 		try {
 			Console.WriteLine($"Driver {driverId} call for map directions");
-			return await roadMapService.GetDriverDirections(driverId);
+			return await roadMapService.GetDriverDirectionsOld(driverId);
 		}
 		catch (Exception ex) {
 			Console.WriteLine($"Error in GetDriverDirection: {ex.Message}");

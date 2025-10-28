@@ -242,13 +242,13 @@ class MapService {
     // Загрузка точек карты с сервера
     loadMapPoints = async () => {
         try {
-            const response_points = await fetch(`${serverUrl}/RoadMap/get_map_points`);
+            const response_points = await fetch(`${serverUrl}/RoadMap/get_map_points_old`);
             if (!response_points.ok) throw new Error('Ошибка загрузки точек карты');
             
             const mapPoints = await response_points.json();
             this.processMapPoints(mapPoints);
 
-            const response_roads = await fetch(`${serverUrl}/RoadMap/get_roadmap`)
+            const response_roads = await fetch(`${serverUrl}/RoadMap/get_roadmap_old`)
             if (!response_roads.ok) throw new Error('Ошибка загрузки дорог карты');
 
             const mapRoads = await response_roads.json();
