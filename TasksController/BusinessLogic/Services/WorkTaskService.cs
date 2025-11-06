@@ -12,6 +12,7 @@ using TasksController;
 using Microsoft.OpenApi.Validations;
 using DataAccess.Models.RoadMap;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace BusinessLogic.Services;
 
@@ -75,7 +76,7 @@ public class WorkTaskService(
 			throw new Exception("Пункты A и B совпадают");
 	}
 
-	public async Task<WorkTask> AddWorkTask(int typeId, int facilityFromId, int facilityToId)
+	public async Task<WorkTask> AddWorkTask(int typeId, int facilityFromId, int facilityToId, DateTime deadlineDate)
 	{
 		var drivers = (await driverTasksRepository.GetDriversAsync()).ToList();
 		var finishedState = await driverTasksRepository.GetDriverStateByNameAsync("Отсутствует");
@@ -87,7 +88,7 @@ public class WorkTaskService(
 		var waitingDrivers = drivers.Where(driver => driver.StateId == waitingState.Id);
 		if (waitingDrivers.Any()) {
 			var chosenOne = waitingDrivers.First();
-			return await AddDriverWorkTask(chosenOne.Id, typeId, facilityFromId, facilityToId);
+			return await AddDriverWorkTask(chosenOne.Id, typeId, facilityFromId, facilityToId, deadlineDate);
 		}
 		
 		// Потом те, у кого меньше
@@ -103,20 +104,21 @@ public class WorkTaskService(
 					chosenOneId = driver.Id;
 				}
 			}
-			return await AddDriverWorkTask(chosenOneId, typeId, facilityFromId, facilityToId);
+			return await AddDriverWorkTask(chosenOneId, typeId, facilityFromId, facilityToId, deadlineDate);
 		}
 
 		// Если никого нет - ошибка
 		throw new Exception("There is no drivers...");
 	}
 
-	public async Task<WorkTask> AddDriverWorkTask(int driverId, int typeId, int facilityFromId, int facilityToId)
+	public async Task<WorkTask> AddDriverWorkTask(int driverId, int typeId, int facilityFromId, int facilityToId, DateTime deadlineDate)
 	{
 		var newWorkTask = new WorkTask {
 			DriverId = driverId,
 			TypeId = typeId,
 			FacilityFromId = facilityFromId,
-			FacilityToId = facilityToId
+			FacilityToId = facilityToId,
+			DeadlineDate = deadlineDate
 		};
 
 		await CheckWorkTaskParams(newWorkTask, true);
@@ -160,15 +162,89 @@ public class WorkTaskService(
 			throw new Exception("Driver state must be 'Ожидает'");
 		}
 		if (driver.StateId == driverStates.FirstOrDefault(state => state.Name == "Отсутствует").Id) {
-			throw new Exception("Driver already finished his shift");
+			throw new Exception("Driver already finished his shift"); 
 		}
 
 		driver.StateId = driverStates.FirstOrDefault(state => state.Name == "Отсутствует").Id;
+		
+		var driverStatistic = await driverTasksRepository.GetDriverStatisticByDriverIdAsync(driverId);
+		driverStatistic.TotalShifts += 1;
+		await driverTasksRepository.UpdateDriverStatisticAsync(driverStatistic);
+		
 		await driverTasksRepository.SetDriverAsync(driver);
 		await _hubContext.Clients.Group($"driver-{driverId}")
 			.SendAsync("EndWorkShift");
 
 		return $"Driver '{driverId}' is now 'Отсутствует'";
+	}
+
+	public async Task<string> StartDriverShift(int driverId)
+	{
+		var drivers = await driverTasksRepository.GetDriversAsync();
+		var driver = drivers.FirstOrDefault(driver => driver.Id == driverId);
+		if (driver is null) {
+			throw new Exception("Driver not found");
+		}
+
+		var enRoadState = await driverTasksRepository.GetDriverStateByNameAsync("В пути");
+		var workState = await driverTasksRepository.GetDriverStateByNameAsync("В работе");
+		var waitingState = await driverTasksRepository.GetDriverStateByNameAsync("Ожидает");
+		var emptyState = await driverTasksRepository.GetDriverStateByNameAsync("Отсутствует");
+
+		if (driver.StateId != emptyState.Id) {
+			throw new Exception("Driver already in work");
+		}
+
+		driver.StateId = waitingState.Id;
+		var workTask = await GetDriverTasks(driverId);
+		if (workTask is not null) {
+			await WakeUpDriver(driver, workTask.FirstOrDefault());
+		}
+		return $"Driver {driver.Id} is now working";
+	}
+
+	public async Task<DriverStatistic> GetBestWorker()
+	{
+		var driverStatistics = await driverTasksRepository.GetDriversStatisticAsync();
+		int bestWorkerId = -1;
+		float bestWorkerStat = 0;
+		foreach (var driverStat in driverStatistics) {
+			// 30 дней - месяц
+			if (driverStat.TotalShifts > 30) {
+				float thisStat = (float)driverStat.TotalWorkTasksCompleted / ((float)driverStat.TotalWorkTasksRuined + (float)driverStat.TotalWorkTasksCompleted);
+				if (thisStat > bestWorkerStat) {
+					bestWorkerId = driverStat.DriverId;
+					bestWorkerStat = thisStat;
+				}
+			}
+		}
+		if (bestWorkerId == -1)
+			throw new Exception("There is no best worker :<");
+		return driverStatistics.FirstOrDefault(driverStat => driverStat.DriverId == bestWorkerId);
+
+	}
+
+	public async Task<WorkTask> CompleteWorkTask(WorkTask workTask)
+	{
+		var driverStatistic = await driverTasksRepository.GetDriverStatisticByDriverIdAsync(workTask.DriverId);
+		driverStatistic.TotalWorkTasksCompleted += 1;
+		workTask.IsCompletedSuccessfully = true;
+		await driverTasksRepository.UpdateWorkTaskAsync(workTask);
+		await driverTasksRepository.UpdateDriverStatisticAsync(driverStatistic);
+		return workTask;
+	}
+
+	public async Task<WorkTask> RuinWorkTask(WorkTask ruinTask)
+	{
+		var driverStatistic = await driverTasksRepository.GetDriverStatisticByDriverIdAsync(ruinTask.DriverId);
+		if (ruinTask.IsCompletedSuccessfully == true) {
+			driverStatistic.TotalWorkTasksCompleted -= 1;
+		}
+		driverStatistic.TotalWorkTasksRuined += 1;
+		ruinTask.IsCompletedSuccessfully = false;
+		await driverTasksRepository.UpdateWorkTaskAsync(ruinTask);
+		await driverTasksRepository.UpdateDriverStatisticAsync(driverStatistic);
+		return ruinTask;
 	}
 
 	//public async Task ChangeTaskState(int driverId)

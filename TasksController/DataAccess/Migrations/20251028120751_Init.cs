@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -166,6 +167,28 @@ namespace DataAccess.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "DriverStatistic",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    DriverId = table.Column<int>(type: "integer", nullable: false),
+                    TotalWorkTasksCompleted = table.Column<int>(type: "integer", nullable: false),
+                    TotalWorkTasksRuined = table.Column<int>(type: "integer", nullable: false),
+                    TotalShifts = table.Column<int>(type: "integer", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_DriverStatistic", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_DriverStatistic_Drivers_DriverId",
+                        column: x => x.DriverId,
+                        principalTable: "Drivers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Tasks",
                 columns: table => new
                 {
@@ -174,7 +197,9 @@ namespace DataAccess.Migrations
                     DriverId = table.Column<int>(type: "integer", nullable: false),
                     TypeId = table.Column<int>(type: "integer", nullable: false),
                     FacilityFromId = table.Column<int>(type: "integer", nullable: false),
-                    FacilityToId = table.Column<int>(type: "integer", nullable: false)
+                    FacilityToId = table.Column<int>(type: "integer", nullable: false),
+                    DeadlineDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    IsCompletedSuccessfully = table.Column<bool>(type: "boolean", nullable: true)
                 },
                 constraints: table =>
                 {
@@ -232,6 +257,12 @@ namespace DataAccess.Migrations
                 column: "StateId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_DriverStatistic_DriverId",
+                table: "DriverStatistic",
+                column: "DriverId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Facilities_CrossroadId",
                 table: "Facilities",
                 column: "CrossroadId");
@@ -270,6 +301,9 @@ namespace DataAccess.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "DriverStatistic");
+
             migrationBuilder.DropTable(
                 name: "Roads");
 

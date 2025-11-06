@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using TasksController.Models.Auth;
 using BusinessLogic.Services;
+using DataAccess.Models.Auth;
 
 namespace TasksController.Controllers;
 
@@ -13,19 +14,25 @@ public class AuthController(AccountService accountService) : ControllerBase
 	{
 		if (request.UserName.Length <= 3 || request.Password.Length <= 3)
 			return BadRequest("Поля должны быть длиннее 3 символов");
-
-		var res = await accountService.Register(request.roleiId, request.UserName, request.Password);
-		if (res != null && res.IsSuccess)
+		try {
+			var res = await accountService.Register(request.roleiId, request.UserName, request.Password);
 			return Ok(res);
-		else
-			return BadRequest(res.Error);
+		}
+		catch (Exception ex) {
+			return BadRequest(ex.Message);
+		}
 	}
 
 	[HttpPost("login")]
 	public async Task<IActionResult> Login([FromBody] LoginRequest request)
 	{
-		var token = await accountService.Login(request.UserName, request.Password);
-		return Ok(token);
+		try {
+			var token = await accountService.Login(request.UserName, request.Password);
+			return Ok(token);
+		}
+		catch (Exception ex) { 
+			return BadRequest(ex.Message);
+		}
 	}
 
 }

@@ -32,12 +32,12 @@ public class DriverTasksRepository(AppContext context)
 		return await context.DriverStates.AsNoTracking().ToListAsync(cancellationToken);
 	}
 
-	public async Task<DriverState> GetDriverStateByIdAsync(int id, CancellationToken cancellationToken = default)
+	public async Task<DriverState?> GetDriverStateByIdAsync(int id, CancellationToken cancellationToken = default)
 	{
 		return await context.DriverStates.AsNoTracking().FirstOrDefaultAsync(state => state.Id == id, cancellationToken);
 	}
 
-	public async Task<DriverState> GetDriverStateByNameAsync(string name, CancellationToken cancellationToken = default)
+	public async Task<DriverState?> GetDriverStateByNameAsync(string name, CancellationToken cancellationToken = default)
 	{
 		return await context.DriverStates.AsNoTracking().FirstOrDefaultAsync(state => state.Name == name, cancellationToken);
 	}
@@ -47,14 +47,36 @@ public class DriverTasksRepository(AppContext context)
 		return await context.Drivers.ToListAsync(cancellationToken);
 	}
 
-	public async Task<Driver> GetDriverByIdAsync(int id, CancellationToken cancellationToken = default)
+	public async Task<Driver?> GetDriverByIdAsync(int id, CancellationToken cancellationToken = default)
 	{
 		return await context.Drivers.FirstOrDefaultAsync(driver => driver.Id == id, cancellationToken);
 	}
 
-	public async Task AddWorkTaskAsync(WorkTask task, CancellationToken cancellationToken = default)
+	public async Task<List<DriverStatistic>> GetDriversStatisticAsync(CancellationToken cancellationToken = default)
 	{
-		await context.Tasks.AddAsync(task);
+		return await context.DriverStatistic.AsNoTracking().ToListAsync();
+	}
+
+	public async Task<DriverStatistic?> GetDriverStatisticByDriverIdAsync(int id, CancellationToken cancellationToken = default)
+	{
+		return await context.DriverStatistic.AsNoTracking().FirstOrDefaultAsync(stats => stats.DriverId == id);
+	}
+
+	public async Task UpdateDriverStatisticAsync(DriverStatistic driverStatistic, CancellationToken cancellationToken = default)
+	{
+		context.DriverStatistic.Update(driverStatistic);
+		await context.SaveChangesAsync();
+	}
+
+	public async Task AddWorkTaskAsync(WorkTask workTask, CancellationToken cancellationToken = default)
+	{
+		await context.Tasks.AddAsync(workTask);
+		await context.SaveChangesAsync(cancellationToken);
+	}
+
+	public async Task UpdateWorkTaskAsync(WorkTask workTask, CancellationToken cancellationToken = default)
+	{
+		context.Tasks.Update(workTask);
 		await context.SaveChangesAsync(cancellationToken);
 	}
 
@@ -63,7 +85,7 @@ public class DriverTasksRepository(AppContext context)
 		return await context.Tasks.ToListAsync();
 	}
 
-	public async Task<WorkTask> GetTaskByIdAsync(int id, CancellationToken cancellationToken = default)
+	public async Task<WorkTask?> GetTaskByIdAsync(int id, CancellationToken cancellationToken = default)
 	{
 		return await context.Tasks.FirstOrDefaultAsync(task => task.Id == id, cancellationToken);
 	}
@@ -79,7 +101,7 @@ public class DriverTasksRepository(AppContext context)
 		return await context.TaskTypes.AsNoTracking().ToListAsync();
 	}
 
-	public async Task<TaskType> GetTaskTypeById(int id, CancellationToken cancellationToken = default)
+	public async Task<TaskType?> GetTaskTypeById(int id, CancellationToken cancellationToken = default)
 	{
 		return await context.TaskTypes.AsNoTracking().FirstOrDefaultAsync(taskType => taskType.Id == id);
 	}

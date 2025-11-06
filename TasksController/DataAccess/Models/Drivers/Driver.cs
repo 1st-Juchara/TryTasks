@@ -25,5 +25,7 @@ public class Driver
 	public Crossroad Crossroad { get; set; }
 	[JsonIgnore]
 	public ICollection<WorkTask> WorkTasks { get; set; }
+	[JsonIgnore]
+	public DriverStatistic Statistic { get; set; }
 
 }

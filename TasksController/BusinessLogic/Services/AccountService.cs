@@ -12,6 +12,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore.Query.Internal;
 using AuditServices;
 using DataAccess.Models.Drivers;
+using System.IdentityModel.Tokens.Jwt;
+using System.Diagnostics.CodeAnalysis;
 namespace BusinessLogic.Services;
 
 public class AccountService(
@@ -20,15 +22,21 @@ public class AccountService(
 	DriverTasksRepository driverTasksRepository,
 	RoadMapRepository roadMapRepository)
 {
+
+
+
 	public async Task<OperResult> Register(int roleId, string userName, string password)
 	{
-		var userRoles = accountRepository.GetRolesAsync().Result;
-		var accounts = accountRepository.GetAccountsAsync().Result;
+		var userRoles = await accountRepository.GetRolesAsync();
+		var adminRole = userRoles.FirstOrDefault(role => role.Name == "Admin");
+		var accounts = await accountRepository.GetAccountsAsync();
 
 		if (accounts.Any(account => account.UserName == userName))
 			return OperResult.Fail("Имя пользователя уже используется");
 		if (!userRoles.Any(role => role.Id == roleId))
 			return OperResult.Fail("Нет такой роли");
+		if (roleId == adminRole.Id)
+			return OperResult.Fail("Нельзя зарегистрировать админа");
 		if (userName.Length < 4 || password.Length < 4)
 			return OperResult.Fail("Длины имени и пароля должны быть более 3-х символов");
 		var account = new Account {
@@ -79,6 +87,35 @@ public class AccountService(
 		}
 		else {
 			throw new Exception("Unauthorized");
+		}
+	}
+
+	public async Task CheckAccountRole(string jwtText, string role)
+	{
+		int accountId = JwtService.GetIdFromJwt(jwtText);
+		var account = await accountRepository.GetAccountByIdAsync(accountId);
+		if (account is null) {
+			throw new Exception("This account is not registered");
+		}
+		var accountRole = await accountRepository.GetRoleByIdAsync(account.RoleId);
+		if ((accountRole.Name == "Admin") || (accountRole.Name == role)) { 
+			return ;
+		}
+		else {
+			throw new Exception($"Role must be ==Operator== but found =={accountRole.Name}==");
+		}
+	}
+
+	public async Task<int> GetDriverIdOnJwtText(string jwtText)
+	{
+		int accountId = JwtService.GetIdFromJwt(jwtText);
+		var drivers = await driverTasksRepository.GetDriversAsync();
+		var driver = drivers.FirstOrDefault(driver => driver.AccountId == accountId);
+		if (driver is not null) {
+			return driver.Id;
+		}
+		else {
+			throw new Exception("There is no driver with such Id");
 		}
 	}
 }

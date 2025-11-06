@@ -17,7 +17,7 @@ public class AccountRepository(AppContext context)
 	{
 		//if (!await context.Roles.AnyAsync(role => role.Id == account.RoleId, cancellationToken))
 		//	return OperResult.Fail("Не найдена роль в БД");
-		await context.Accounts.AddAsync(account);
+		await context.Accounts.AddAsync(account, cancellationToken);
 		
 		//if (account.RoleId == context.Roles.AnyAsync(role => role.Name == "Driver")) 
 
@@ -25,9 +25,9 @@ public class AccountRepository(AppContext context)
 		await context.SaveChangesAsync(cancellationToken);
 	}
 
-	public async Task<Account?> GetByUserNameAsync(string userName)
+	public async Task<Account?> GetByUserNameAsync(string userName, CancellationToken cancellationToken = default)
 	{
-		return await context.Accounts.FirstOrDefaultAsync(x => x.UserName == userName);
+		return await context.Accounts.FirstOrDefaultAsync(x => x.UserName == userName, cancellationToken);
 	}
 
 	public async Task<List<Role>> GetRolesAsync(CancellationToken cancellationToken = default)
@@ -35,8 +35,18 @@ public class AccountRepository(AppContext context)
 		return await context.Roles.ToListAsync(cancellationToken);
 	}
 
+	public async Task<Role?> GetRoleByIdAsync(int id, CancellationToken cancellationToken = default)
+	{
+		return await context.Roles.AsNoTracking().FirstOrDefaultAsync(role => role.Id == id, cancellationToken);
+	}
+
 	public async Task<List<Account>> GetAccountsAsync(CancellationToken cancellationToken = default)
 	{
 		return await context.Accounts.ToListAsync(cancellationToken);
+	}
+
+	public async Task<Account?> GetAccountByIdAsync(int id, CancellationToken cancellationToken = default)
+	{
+		return await context.Accounts.AsNoTracking().FirstOrDefaultAsync(account => account.Id == id, cancellationToken);
 	}
 }

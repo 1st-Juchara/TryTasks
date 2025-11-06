@@ -29,10 +29,10 @@ public class JwtService(IOptions<AuthSettings> options)
 		return new JwtSecurityTokenHandler().WriteToken(jwtToken);
 	}
 
-	public static Guid GetIdFromJwt(string jwtText)
+	public static int GetIdFromJwt(string jwtText)
 	{
 		var tokenHandler = new JwtSecurityTokenHandler();
 		var jwtToken = tokenHandler.ReadJwtToken(jwtText);
-		return Guid.Parse(jwtToken.Claims.FirstOrDefault(x => x.Type == "id").Value);
+		return int.Parse(jwtToken.Claims.FirstOrDefault(x => x.Type == "Id").Value);
 	}
 }

@@ -14,6 +14,7 @@ public class AppContext(DbContextOptions<AppContext> options) : DbContext(option
 	public DbSet<Account> Accounts { get; set; }
 	public DbSet<Role> Roles { get; set; }
 	public DbSet<Driver> Drivers { get; set; }
+	public DbSet<DriverStatistic> DriverStatistic { get; set; }
 	public DbSet<DriverState> DriverStates { get; set; }
 	public DbSet<Crossroad> Crossroads { get; set; }
 	public DbSet<Facility> Facilities { get; set; }
@@ -47,7 +48,7 @@ public class AppContext(DbContextOptions<AppContext> options) : DbContext(option
 		modelBuilder.Entity<Driver>(entity => {
 			entity.HasKey(x => x.Id);
 			entity.Property(x => x.Id).ValueGeneratedOnAdd();
-			
+
 			entity
 			.HasOne(a => a.Account)
 			.WithMany(n => n.Drivers)
@@ -64,12 +65,22 @@ public class AppContext(DbContextOptions<AppContext> options) : DbContext(option
 			.WithMany(n => n.Drivers)
 			.HasForeignKey(a => a.CrossroadId)
 			.IsRequired();
+			entity
+			.HasOne(a => a.Statistic)
+			.WithOne(b => b.Driver)
+			.HasForeignKey<DriverStatistic>(b => b.DriverId)
+			.IsRequired();
 		});
 
 		modelBuilder.Entity<DriverState>(entity => {
 			entity.HasKey(x => x.Id);
 			entity.Property(x => x.Id).ValueGeneratedOnAdd();
 			entity.Property(x => x.Name).HasMaxLength(32);
+		});
+
+		modelBuilder.Entity<DriverStatistic>(entity => {
+			entity.HasKey(x => x.Id);
+			entity.Property(x => x.Id).ValueGeneratedOnAdd();
 		});
 
 		modelBuilder.Entity<Crossroad>(entity => {

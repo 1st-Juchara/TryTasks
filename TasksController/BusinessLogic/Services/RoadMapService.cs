@@ -25,7 +25,7 @@ public class RoadMapService(
 	IHubContext<DriverHub> _hubContext)
 {
 	// площадь одного перекрёстка
-	const double CROSSROAD_AREA = 2.0;
+	//const double CROSSROAD_AREA = 2.0;
 	  
 
 	public async Task<List<MapPoint>> GetMapPoints()
@@ -48,7 +48,7 @@ public class RoadMapService(
 		return mapPoints;
 	}
 
-	public async Task<List<Road>> GetRoads()
+	public async Task<List<Road>?> GetRoads()
 	{
 		return await roadMapRepository.GetRoadsAsync();
 	}
@@ -77,7 +77,7 @@ public class RoadMapService(
 		if (driver == null) {
 			throw new Exception("Driver not found");
 		}
-		var crossroad = roadMapRepository.GetCrossroadByIdAsync(driver.CrossroadId);
+		var crossroad = await roadMapRepository.GetCrossroadByIdAsync(driver.CrossroadId);
 		if (crossroad == null) {
 			throw new Exception("Crossroad not found");
 		}
@@ -120,11 +120,14 @@ public class RoadMapService(
 		}
 	}
 
-	private async Task<WorkTask> GetDriverTask(Driver driver)
+	private async Task<WorkTask?> GetDriverTask(Driver driver)
 	{
-		//Пока задачи исполнются по порядку
+		//Пока задачи выполняются по порядку
 		var workTasks = await driverTasksRepository.GetTasksAsync();
-		var driverTask = workTasks.FirstOrDefault(workTask => workTask.DriverId == driver.Id);
+		var currentDate = DateTime.Now;
+		var driverTask = workTasks.FirstOrDefault(workTask => workTask.DriverId == driver.Id && 
+												  (workTask.DeadlineDate is null || workTask.DeadlineDate > currentDate) && 
+												  workTask.IsCompletedSuccessfully is null);
 		return driverTask;
 	}
 
@@ -153,9 +156,8 @@ public class RoadMapService(
 
 		int startInx = crossroads.FindIndex(crossroad => crossroad.Id == driver.CrossroadId);
 		int endInx = GetWorkTaskCrossroad(crossroads, facilities, driverTask, driverState);
-		Console.WriteLine($"Driver {driverId} ===== {endInx}");
 
-		// ОтветОчка
+		// Ответ
 		var pathInx = FindShortestPath(crossroadsMap, startInx, endInx);
 		List<int> driverDirections = new List<int>();
 		foreach (var inx in pathInx) {
@@ -307,7 +309,9 @@ public class RoadMapService(
 					break;
 				case "В работе":
 					if (driverTask.FacilityToId == facility.Id) {
-						await driverTasksRepository.DeleteTaskAsync(driverTask);
+						//
+						await workTaskService.CompleteWorkTask(driverTask);
+						//
 						driver.StateId = waitingState.Id;
 						await _hubContext.Clients.Group($"driver-{driver.Id}")
 							.SendAsync("DirectionsUpdate");
@@ -361,18 +365,18 @@ public class RoadMapService(
 		return crossroadId;
 	}
 
-	public async Task<Crossroad?> FindNearestCrossroad(double lat, double lng)
-	{
-		var crossroads = await roadMapRepository.GetCrossroadsAsync();
-		return crossroads.FirstOrDefault(crossroad => {
-			var coords = new Coordinates();
-			var parts = crossroad.Coords.Split(',');
-			coords.Latitude = double.Parse(parts[0].Trim());
-			coords.Longitude = double.Parse(parts[1].Trim());
-			double delta = Math.Sqrt((coords.Latitude - lat) * (coords.Latitude - lat) + (coords.Longitude - lng) * (coords.Longitude - lng));
-			return delta < CROSSROAD_AREA;
-		});
-	}
+	//public async Task<Crossroad?> FindNearestCrossroad(double lat, double lng)
+	//{
+	//	var crossroads = await roadMapRepository.GetCrossroadsAsync();
+	//	return crossroads.FirstOrDefault(crossroad => {
+	//		var coords = new Coordinates();
+	//		var parts = crossroad.Coords.Split(',');
+	//		coords.Latitude = double.Parse(parts[0].Trim());
+	//		coords.Longitude = double.Parse(parts[1].Trim());
+	//		double delta = Math.Sqrt((coords.Latitude - lat) * (coords.Latitude - lat) + (coords.Longitude - lng) * (coords.Longitude - lng));
+	//		return delta < CROSSROAD_AREA;
+	//	});
+	//}
 
 
 	public class Coordinates

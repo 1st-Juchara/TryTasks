@@ -1,4 +1,5 @@
-﻿using BusinessLogic.Services;
+﻿using BusinessLogic.Auth.Jwt;
+using BusinessLogic.Services;
 using DataAccess.Models.Tasks;
 using Microsoft.AspNetCore.SignalR;
 
@@ -8,11 +9,17 @@ public class DriverHub : Hub
 {
 	private readonly WorkTaskService taskService;
 	private readonly RoadMapService roadMapService;
+	private readonly AccountService accountService;
+	private readonly JwtService jwtService;
 
-	public DriverHub(WorkTaskService taskService, RoadMapService roadMapService)
+	//DirectionsUpdate, ReceiveNewTask, EndWorkShift
+
+	public DriverHub(WorkTaskService taskService, RoadMapService roadMapService, AccountService accountService, JwtService jwtService)
 	{
 		this.taskService = taskService;
 		this.roadMapService = roadMapService;
+		this.accountService = accountService;
+		this.jwtService = jwtService;
 	}
 
 	public override async Task OnConnectedAsync()
@@ -27,22 +34,24 @@ public class DriverHub : Hub
 		await base.OnDisconnectedAsync(exception);
 	}
 
-	public async Task<List<WorkTask>> GetDriverTasks(int driverId)
-	{
-		try {
-			Console.WriteLine($"GetDriverTasks called for driver {driverId}");
-			return await taskService.GetDriverTasks(driverId);
-		}
-		catch (Exception ex) {
-			Console.WriteLine($"Error in GetDriverTasks: {ex.Message}");
-			await Clients.Caller.SendAsync("Error", ex.Message);
-			return new List<WorkTask>();
-		}
-	}
+	//public async Task<List<WorkTask>> GetDriverTasks(int driverId)
+	//{
+	//	try {
+	//		Console.WriteLine($"GetDriverTasks called for driver {driverId}");
+	//		return await taskService.GetDriverTasks(driverId);
+	//	}
+	//	catch (Exception ex) {
+	//		Console.WriteLine($"Error in GetDriverTasks: {ex.Message}");
+	//		await Clients.Caller.SendAsync("Error", ex.Message);
+	//		return new List<WorkTask>();
+	//	}
+	//}
 
-	public async Task SubscribeToTasks(int driverId)
+	public async Task SubscribeToTasks(string jwtToken)
 	{
 		try {
+			await accountService.CheckAccountRole(jwtToken, "Driver");
+			int driverId = JwtService.GetIdFromJwt(jwtToken);
 			Console.WriteLine($"Driver {driverId} subscribed to tasks");
 			await Groups.AddToGroupAsync(Context.ConnectionId, $"driver-{driverId}");
 			await Clients.Caller.SendAsync("Subscribed", $"Subscribed to driver {driverId} tasks");
@@ -53,10 +62,10 @@ public class DriverHub : Hub
 		}
 	}
 
-	public async Task SubscribeToOperatorUpdates()
+	public async Task SubscribeToOperatorUpdates(string jwtToken)
 	{
 		try {
-			Console.WriteLine($"Operator subscribed");
+			await accountService.CheckAccountRole(jwtToken, "Operator");
 			await Groups.AddToGroupAsync(Context.ConnectionId, "operator");
 			await Clients.Caller.SendAsync("Subscribed", "Subscribed as operator");
 		}
@@ -66,36 +75,32 @@ public class DriverHub : Hub
 		}
 	}
 
-	public async Task<List<string>?> GetDriverDirection(int driverId)
-	{
-		try {
-			Console.WriteLine($"Driver {driverId} call for map directions");
-			return await roadMapService.GetDriverDirectionsOld(driverId);
-		}
-		catch (Exception ex) {
-			Console.WriteLine($"Error in GetDriverDirection: {ex.Message}");
-			return new List<string>();
-		}
-	}
+	//public async Task<List<string>?> GetDriverDirection(int driverId)
+	//{
+	//	try {
+	//		return await roadMapService.GetDriverDirectionsOld(driverId);
+	//	}
+	//	catch (Exception ex) {
+	//		Console.WriteLine($"Error in GetDriverDirection: {ex.Message}");
+	//		return new List<string>();
+	//	}
+	//}
 
-	public async Task SetDriverLocation(int driverId, double lat, double lng)
-	{
-		try {
-			Console.WriteLine($"Driver-{driverId} is calling for new crossroad");
-			var newCrossroad = await roadMapService.FindNearestCrossroad(lat, lng);
-			if (newCrossroad is not null) {
-				Console.WriteLine($"Driver-{driverId} is now on crossroad-{newCrossroad.Id}");
-				await roadMapService.SetDriverLocation(driverId, newCrossroad.Id);
-				//var driverDirection = await roadMapService.GetDriverDirections(driverId);
-				Console.WriteLine($"New direction for driver-{driverId}");
-				await this.Clients.Group("operator").SendAsync("ReceiveDriverLocation", driverId);
-				await this.Clients.Group($"driver-{driverId}").SendAsync("ReceiveDriverLocation");
-			}
-		}
-		catch (Exception ex) {
-			Console.WriteLine($"================= Exception in SetDriverLocation: {ex.Message}");
-		}
-	}
+	//public async Task SetDriverLocation(int driverId, double lat, double lng)
+	//{
+	//	try {
+	//		var newCrossroad = await roadMapService.FindNearestCrossroad(lat, lng);
+	//		if (newCrossroad is not null) {
+	//			await roadMapService.SetDriverLocation(driverId, newCrossroad.Id);
+	//			//var driverDirection = await roadMapService.GetDriverDirections(driverId);
+	//			await this.Clients.Group("operator").SendAsync("ReceiveDriverLocation", driverId);
+	//			await this.Clients.Group($"driver-{driverId}").SendAsync("ReceiveDriverLocation");
+	//		}
+	//	}
+	//	catch (Exception ex) {
+	//		Console.WriteLine($"Exception in SetDriverLocation: {ex.Message}");
+	//	}
+	//}
 
 	public async Task GetDriversId()
 	{
@@ -105,6 +110,26 @@ public class DriverHub : Hub
 		}
 		catch (Exception ex) {
 			Console.WriteLine($"Exception in GetDriversId: {ex.Message}");
+		}
+	}
+
+	public async Task CompleteWorkTask(int workTaskId)
+	{
+		try {
+			await this.Clients.Group("operator").SendAsync("CompleteWorkTask", workTaskId);
+		}
+		catch (Exception ex) {
+			Console.WriteLine($"Exception in DeleteWorkTask: {ex.Message}");
+		}
+	}
+
+	public async Task RuinWorkTask(int ruinTaskId)
+	{
+		try {
+			await Clients.Group("operator").SendAsync("RuinWorkTask", ruinTaskId);
+		}
+		catch (Exception ex) {
+			Console.WriteLine($"Exception in RuinWorkTask: {ex.Message}");
 		}
 	}
 }

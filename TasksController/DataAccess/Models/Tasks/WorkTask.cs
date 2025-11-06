@@ -16,9 +16,8 @@ public class WorkTask
 	public int TypeId { get; set; }
 	public int FacilityFromId { get; set; }
 	public int FacilityToId { get; set; }
-	//public DateTime CreatedDate { get; set; } = DateTime.UtcNow; // NEW
-	//public DateTime DeadlineDate { get; set; } // NEW
-	//public bool IsCompletedSuccessfully { get; set; } // NEW
+	public DateTime? DeadlineDate { get; set; } // NEW
+	public bool? IsCompletedSuccessfully { get; set; } // NEW
 
 	[JsonIgnore]
 	public Driver Driver { get; set; }
