@@ -2,6 +2,7 @@
 using TasksController.Models.Auth;
 using BusinessLogic.Services;
 using DataAccess.Models.Auth;
+using Microsoft.AspNetCore.Authorization;
 
 namespace TasksController.Controllers;
 
@@ -22,7 +23,7 @@ public class AuthController(AccountService accountService) : ControllerBase
 			return BadRequest(ex.Message);
 		}
 	}
-
+	
 	[HttpPost("login")]
 	public async Task<IActionResult> Login([FromBody] LoginRequest request)
 	{
@@ -35,4 +36,17 @@ public class AuthController(AccountService accountService) : ControllerBase
 		}
 	}
 
+	[HttpPost("get_account_role")]
+	[Authorize]
+	public async Task<IActionResult> GetAccountRole(string required_role)
+	{
+		try {
+			var jwtText = HttpContext.Request.Headers.Authorization.FirstOrDefault()?.Split(" ").Last();
+			await accountService.CheckAccountRole(jwtText, required_role);
+			return Ok();
+		}
+		catch (Exception ex) {
+			return BadRequest(ex.Message);
+		}
+	}
 }

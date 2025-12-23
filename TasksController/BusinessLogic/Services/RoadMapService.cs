@@ -53,23 +53,23 @@ public class RoadMapService(
 		return await roadMapRepository.GetRoadsAsync();
 	}
 
-	public async Task<List<CoorRoad>> GetRoadsOld()
-	{
-		var crossroads = await roadMapRepository.GetCrossroadsAsync();
-		var roads = await roadMapRepository.GetRoadsAsync();
-		List<CoorRoad> roadMap = new List<CoorRoad>();
-
-		foreach (var road in roads) {
-			var coorFirst = crossroads.FirstOrDefault(crossroad => crossroad.Id == road.CrossroadAId).Coords;
-			var coorSecond = crossroads.FirstOrDefault(crossroad => crossroad.Id == road.CrossroadBId).Coords;
-			var coorRoad = new CoorRoad {
-				CoorFirst = coorFirst,
-				CoorSecond = coorSecond,
-			};
-			roadMap.Add(coorRoad);
-		}
-		return roadMap;
-	}
+	//public async Task<List<CoorRoad>> GetRoadsOld()
+	//{
+	//	var crossroads = await roadMapRepository.GetCrossroadsAsync();
+	//	var roads = await roadMapRepository.GetRoadsAsync();
+	//	List<CoorRoad> roadMap = new List<CoorRoad>();
+	//
+	//	foreach (var road in roads) {
+	//		var coorFirst = crossroads.FirstOrDefault(crossroad => crossroad.Id == road.CrossroadAId).Coords;
+	//		var coorSecond = crossroads.FirstOrDefault(crossroad => crossroad.Id == road.CrossroadBId).Coords;
+	//		var coorRoad = new CoorRoad {
+	//			CoorFirst = coorFirst,
+	//			CoorSecond = coorSecond,
+	//		};
+	//		roadMap.Add(coorRoad);
+	//	}
+	//	return roadMap;
+	//}
 
 	public async Task<int> GetDriverLocation(int driverId)
 	{
@@ -166,55 +166,55 @@ public class RoadMapService(
 		return driverDirections;
 	}
 
-	public async Task<List<string>?> GetDriverDirectionsOld(int driverId)
-	{
-		var crossroads = roadMapRepository.GetCrossroadsAsync().Result;
-		var facilities = roadMapRepository.GetFacilitiesAsync().Result;
-		int csCount = crossroads.Count();
-		var roads = roadMapRepository.GetRoadsAsync().Result;
-		
-		var crossroadsMap = new double[csCount, csCount];
-		for (int i = 0; i < csCount; i++) {
-			for (int j = 0; j < csCount; j++) {
-				if (crossroadsMap[i, j] == 0.0) {
-					var roadAB = roads.FirstOrDefault(road => road.CrossroadAId == crossroads[i].Id && road.CrossroadBId == crossroads[j].Id);
-					if (!(roadAB is null)) {
-						crossroadsMap[i, j] = roadAB.Length;
-						crossroadsMap[j, i] = roadAB.Length;
-					}
-				}
-			}
-		}
-
-		var driver = driverTasksRepository.GetDriversAsync().Result.FirstOrDefault(driver => driver.Id == driverId);
-		if (driver == null)
-			throw new Exception("Driver not found");
-		var states = driverTasksRepository.GetDriverStatesAsync().Result;
-		var driverTask = workTaskService.GetDriverTasks(driver.Id).Result.Where(task => task.DriverId == driverId).OrderBy(task => task.Id).FirstOrDefault();
-		if (driverTask == null)
-			throw new Exception("Task not found");
-
-
-		int startInx = crossroads.FindIndex(crossroad => crossroad.Id == driver.CrossroadId);
-		int endInx;
-		if (driver.StateId == states.FirstOrDefault(state => state.Name == "В пути").Id) {
-			var crdFrom = crossroads.FirstOrDefault(crossroad => crossroad.Id == facilities.FirstOrDefault(facility => facility.Id == driverTask.FacilityFromId).CrossroadId);
-			endInx = crossroads.FindIndex(crossroad => crossroad.Id == crdFrom.Id);
-		}
-		else if (driver.StateId == states.FirstOrDefault(state => state.Name == "В работе").Id) {
-			var crdFrom = crossroads.FirstOrDefault(crossroad => crossroad.Id == facilities.FirstOrDefault(facility => facility.Id == driverTask.FacilityToId).CrossroadId);
-			endInx = crossroads.FindIndex(crossroad => crossroad.Id == crdFrom.Id);
-		}
-		else {
-			endInx = -1;
-		}
-		var pathInx = FindShortestPath(crossroadsMap, startInx, endInx);
-		List<string> driverDirections = new List<string>();
-		foreach (var inx in pathInx) {
-			driverDirections.Add(crossroads[inx].Coords);
-		}
-		return driverDirections;
-	}
+	//public async Task<List<string>?> GetDriverDirectionsOld(int driverId)
+	//{
+	//	var crossroads = roadMapRepository.GetCrossroadsAsync().Result;
+	//	var facilities = roadMapRepository.GetFacilitiesAsync().Result;
+	//	int csCount = crossroads.Count();
+	//	var roads = roadMapRepository.GetRoadsAsync().Result;
+	//	
+	//	var crossroadsMap = new double[csCount, csCount];
+	//	for (int i = 0; i < csCount; i++) {
+	//		for (int j = 0; j < csCount; j++) {
+	//			if (crossroadsMap[i, j] == 0.0) {
+	//				var roadAB = roads.FirstOrDefault(road => road.CrossroadAId == crossroads[i].Id && road.CrossroadBId == crossroads[j].Id);
+	//				if (!(roadAB is null)) {
+	//					crossroadsMap[i, j] = roadAB.Length;
+	//					crossroadsMap[j, i] = roadAB.Length;
+	//				}
+	//			}
+	//		}
+	//	}
+	//
+	//	var driver = driverTasksRepository.GetDriversAsync().Result.FirstOrDefault(driver => driver.Id == driverId);
+	//	if (driver == null)
+	//		throw new Exception("Driver not found");
+	//	var states = driverTasksRepository.GetDriverStatesAsync().Result;
+	//	var driverTask = workTaskService.GetDriverTasks(driver.Id).Result.Where(task => task.DriverId == driverId).OrderBy(task => task.Id).FirstOrDefault();
+	//	if (driverTask == null)
+	//		throw new Exception("Task not found");
+	//
+	//
+	//	int startInx = crossroads.FindIndex(crossroad => crossroad.Id == driver.CrossroadId);
+	//	int endInx;
+	//	if (driver.StateId == states.FirstOrDefault(state => state.Name == "В пути").Id) {
+	//		var crdFrom = crossroads.FirstOrDefault(crossroad => crossroad.Id == facilities.FirstOrDefault(facility => facility.Id == driverTask.FacilityFromId).CrossroadId);
+	//		endInx = crossroads.FindIndex(crossroad => crossroad.Id == crdFrom.Id);
+	//	}
+	//	else if (driver.StateId == states.FirstOrDefault(state => state.Name == "В работе").Id) {
+	//		var crdFrom = crossroads.FirstOrDefault(crossroad => crossroad.Id == facilities.FirstOrDefault(facility => facility.Id == driverTask.FacilityToId).CrossroadId);
+	//		endInx = crossroads.FindIndex(crossroad => crossroad.Id == crdFrom.Id);
+	//	}
+	//	else {
+	//		endInx = -1;
+	//	}
+	//	var pathInx = FindShortestPath(crossroadsMap, startInx, endInx);
+	//	List<string> driverDirections = new List<string>();
+	//	foreach (var inx in pathInx) {
+	//		driverDirections.Add(crossroads[inx].Coords);
+	//	}
+	//	return driverDirections;
+	//}
 
 	public static List<int> FindShortestPath(double[,] crossroadsMap, int crossroadStart, int crossroadEnd)
 	{

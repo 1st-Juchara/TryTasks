@@ -74,12 +74,25 @@ public class AccountService(
 		};
 
 		await driverTasksRepository.AddDriverAsync(driver);
+
+		DriverStatistic driverStatistic = new DriverStatistic() {
+			DriverId = driver.Id,
+			TotalWorkTasksCompleted = 0,
+			TotalWorkTasksRuined = 0,
+			TotalShifts = 0
+		};
+
+		await driverTasksRepository.AddDriverStatisticAsync(driverStatistic);
+
 		return OperResult.Ok();
 	}
 
 	public async Task<string> Login(string userName, string password)
 	{
 		var account = await accountRepository.GetByUserNameAsync(userName);
+		if (account is null) {
+			throw new Exception("Unauthorized");
+		}
 		var result = new PasswordHasher<Account>().VerifyHashedPassword(account, account.PasswordHash, password);
 
 		if (result == PasswordVerificationResult.Success) {

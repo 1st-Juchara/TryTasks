@@ -15,18 +15,18 @@ namespace TasksController.Controllers;
 [Authorize]
 public class RoadMapController(RoadMapService roadMapService, IHubContext<DriverHub> hubContext, AccountService accountService) : ControllerBase
 {
-	[HttpGet("get_map_points_old")]
-	public async Task<IActionResult> GetMapPointsOld()
-	{
-		var res = await roadMapService.GetMapPoints();
-		if (res != null)
-			return Ok(res);
-		else
-			return BadRequest(res);
-	}
+	//[HttpGet("get_map_points_old")]
+	//public async Task<IActionResult> GetMapPointsOld()
+	//{
+	//	var res = await roadMapService.GetMapPoints();
+	//	if (res != null)
+	//		return Ok(res);
+	//	else
+	//		return BadRequest(res);
+	//}
 
 	[HttpGet("get_map_points")]
-	public async Task<IActionResult> GetMapPointsNew()
+	public async Task<IActionResult> GetMapPoints()
 	{
 		var res = await roadMapService.GetMapPoints();
 		if (res != null)
@@ -35,18 +35,18 @@ public class RoadMapController(RoadMapService roadMapService, IHubContext<Driver
 			return BadRequest(res);
 	}
 
-	[HttpGet("get_roadmap_old")]
-	public async Task<IActionResult> GetRoadMap()
-	{
-		var res = await roadMapService.GetRoadsOld();
-		if (res != null)
-			return Ok(res);
-		else
-			return BadRequest(res);
-	}
+	//[HttpGet("get_roadmap_old")]
+	//public async Task<IActionResult> GetRoadMapOld()
+	//{
+	//	var res = await roadMapService.GetRoadsOld();
+	//	if (res != null)
+	//		return Ok(res);
+	//	else
+	//		return BadRequest(res);
+	//}
 
 	[HttpGet("get_roadmap")]
-	public async Task<IActionResult> GetRoadMapNew()
+	public async Task<IActionResult> GetRoadMap()
 	{
 		try {
 			var res = await roadMapService.GetRoads();

@@ -77,7 +77,7 @@ public class OperatorController : ControllerBase
 		try {
 			var jwtText = HttpContext.Request.Headers.Authorization.FirstOrDefault()?.Split(" ").Last();
 			if (driverId == -1) {
-				driverId = JwtService.GetIdFromJwt(jwtText);
+				driverId = await accountService.GetDriverIdOnJwtText(jwtText);
 			}
 			var res = await workTaskService.GetDriverTasks(driverId);
 			return Ok(res);
@@ -126,6 +126,22 @@ public class OperatorController : ControllerBase
 			await accountService.CheckAccountRole(jwtText, "Operator");
 
 			var res = await workTaskService.GetBestWorker();
+			return Ok(res);
+		}
+		catch (Exception e) {
+			return BadRequest(e.Message);
+		}
+	}
+
+	[HttpGet("get_drivers")]
+	public async Task<IActionResult> GetDrivers()
+	{
+
+		try {
+			var jwtText = HttpContext.Request.Headers.Authorization.FirstOrDefault()?.Split(" ").Last();
+			await accountService.CheckAccountRole(jwtText, "Operator");
+
+			var res = await workTaskService.GetDriversInfo();
 			return Ok(res);
 		}
 		catch (Exception e) {

@@ -20,6 +20,11 @@ public class DriverTasksRepository(AppContext context)
 		// Применяем изменения на БД
 		await context.SaveChangesAsync(cancellationToken);
 	}
+	public async Task AddDriverStatisticAsync(DriverStatistic driverStatistic, CancellationToken cancellationToken = default)
+	{
+		await context.DriverStatistic.AddAsync(driverStatistic);
+		await context.SaveChangesAsync(cancellationToken);
+	}
 
 	public async Task SetDriverAsync(Driver driver, CancellationToken cancellationToken = default)
 	{

@@ -50,8 +50,7 @@ public class DriverHub : Hub
 	public async Task SubscribeToTasks(string jwtToken)
 	{
 		try {
-			await accountService.CheckAccountRole(jwtToken, "Driver");
-			int driverId = JwtService.GetIdFromJwt(jwtToken);
+			int driverId = await accountService.GetDriverIdOnJwtText(jwtToken);
 			Console.WriteLine($"Driver {driverId} subscribed to tasks");
 			await Groups.AddToGroupAsync(Context.ConnectionId, $"driver-{driverId}");
 			await Clients.Caller.SendAsync("Subscribed", $"Subscribed to driver {driverId} tasks");

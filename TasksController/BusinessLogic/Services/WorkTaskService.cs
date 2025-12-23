@@ -224,6 +224,25 @@ public class WorkTaskService(
 
 	}
 
+	public async Task<List<DriverInfo>> GetDriversInfo()
+	{
+		var drivers = await driverTasksRepository.GetDriversAsync();
+		var driversInfo = new List<DriverInfo>();
+		foreach (var driver in drivers) {
+			var driverStatistic = await driverTasksRepository.GetDriverStatisticByDriverIdAsync(driver.Id);
+			DriverInfo driverInfo = new DriverInfo() {
+				Id = driver.Id,
+				StateId = driver.StateId,
+				CrossroadId = driver.CrossroadId,
+				TotalWorkTasksCompleted = driverStatistic.TotalWorkTasksCompleted,
+				TotalWorkTasksRuined = driverStatistic.TotalWorkTasksRuined,
+				TotalShifts = driverStatistic.TotalShifts
+			};
+			driversInfo.Add(driverInfo);
+		}
+		return driversInfo;
+	}
+
 	public async Task<WorkTask> CompleteWorkTask(WorkTask workTask)
 	{
 		var driverStatistic = await driverTasksRepository.GetDriverStatisticByDriverIdAsync(workTask.DriverId);
