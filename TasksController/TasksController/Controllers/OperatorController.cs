@@ -109,7 +109,7 @@ public class OperatorController : ControllerBase
 			var jwtText = HttpContext.Request.Headers.Authorization.FirstOrDefault()?.Split(" ").Last();
 			await accountService.CheckAccountRole(jwtText, "Operator");
 
-			var res = await workTaskService.EndDriverShift(driverId);
+			var res = await workTaskService.StartDriverShift(driverId);
 			return Ok(res);
 		}
 		catch (Exception e) {

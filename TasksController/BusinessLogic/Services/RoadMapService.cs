@@ -124,9 +124,7 @@ public class RoadMapService(
 	{
 		//Пока задачи выполняются по порядку
 		var workTasks = await driverTasksRepository.GetTasksAsync();
-		var currentDate = DateTime.Now;
 		var driverTask = workTasks.FirstOrDefault(workTask => workTask.DriverId == driver.Id && 
-												  (workTask.DeadlineDate is null || workTask.DeadlineDate > currentDate) && 
 												  workTask.IsCompletedSuccessfully is null);
 		return driverTask;
 	}
@@ -310,7 +308,9 @@ public class RoadMapService(
 				case "В работе":
 					if (driverTask.FacilityToId == facility.Id) {
 						//
-						await workTaskService.CompleteWorkTask(driverTask);
+						if (await workTaskService.CheckWorkTaskDate(driverTask) is not null) {
+							await workTaskService.CompleteWorkTask(driverTask);
+						}
 						//
 						driver.StateId = waitingState.Id;
 						await _hubContext.Clients.Group($"driver-{driver.Id}")
@@ -322,7 +322,9 @@ public class RoadMapService(
 					break;
 				case "Ожидает":
 					if (driverTask is not null) {
-						driver.StateId = enRouteState.Id;
+						if (await workTaskService.CheckWorkTaskDate(driverTask) is not null) {
+							driver.StateId = enRouteState.Id;
+						}
 					}
 					else {
 						t = false;
@@ -362,6 +364,7 @@ public class RoadMapService(
 
 		driver.CrossroadId = crossroad.Id;
 		await driverTasksRepository.SetDriverAsync(driver);
+		await _hubContext.Clients.Group("operator").SendAsync("ReceiveDriverLocations", driver.Id, driver.CrossroadId);
 		return crossroadId;
 	}
 

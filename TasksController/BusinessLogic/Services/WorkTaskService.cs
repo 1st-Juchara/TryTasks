@@ -74,6 +74,8 @@ public class WorkTaskService(
 			throw new Exception("Нет такого пункта B");
 		if (facilityFrom.Id == facilityTo.Id)
 			throw new Exception("Пункты A и B совпадают");
+		if (workTask.DeadlineDate < DateTime.UtcNow)
+			throw new Exception("Срок созданной задачи уже истёк");
 	}
 
 	public async Task<WorkTask> AddWorkTask(int typeId, int facilityFromId, int facilityToId, DateTime deadlineDate)
@@ -266,8 +268,11 @@ public class WorkTaskService(
 		return ruinTask;
 	}
 
-	//public async Task ChangeTaskState(int driverId)
-	//{
-	//	if ()
-	//}
+	public async Task<WorkTask> CheckWorkTaskDate(WorkTask driverTask)
+	{
+		if (driverTask.DeadlineDate < DateTime.UtcNow) {
+			return await RuinWorkTask(driverTask);
+		}
+		else return null;
+	}
 }

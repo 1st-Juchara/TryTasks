@@ -1,6 +1,7 @@
 ﻿using BusinessLogic.Auth.Jwt;
 using BusinessLogic.Services;
 using DataAccess.Models.Tasks;
+using DataAccess.Repositories;
 using Microsoft.AspNetCore.SignalR;
 
 namespace TasksController;
@@ -9,6 +10,7 @@ public class DriverHub : Hub
 {
 	private readonly WorkTaskService taskService;
 	private readonly RoadMapService roadMapService;
+	private readonly DriverTasksRepository driverTasksRepository;
 	private readonly AccountService accountService;
 	private readonly JwtService jwtService;
 
@@ -112,23 +114,23 @@ public class DriverHub : Hub
 		}
 	}
 
-	public async Task CompleteWorkTask(int workTaskId)
+	public async Task SendCompleteWorkTask(int workTaskId)
 	{
 		try {
 			await this.Clients.Group("operator").SendAsync("CompleteWorkTask", workTaskId);
 		}
 		catch (Exception ex) {
-			Console.WriteLine($"Exception in DeleteWorkTask: {ex.Message}");
+			Console.WriteLine($"Exception in SendDeleteWorkTask: {ex.Message}");
 		}
 	}
 
-	public async Task RuinWorkTask(int ruinTaskId)
+	public async Task SendRuinWorkTask(int ruinTaskId)
 	{
 		try {
 			await Clients.Group("operator").SendAsync("RuinWorkTask", ruinTaskId);
 		}
 		catch (Exception ex) {
-			Console.WriteLine($"Exception in RuinWorkTask: {ex.Message}");
+			Console.WriteLine($"Exception in SendRuinWorkTask: {ex.Message}");
 		}
 	}
 }

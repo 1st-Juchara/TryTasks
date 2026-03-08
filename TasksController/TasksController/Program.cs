@@ -58,14 +58,8 @@ builder.Services.AddSwaggerGen(c => {
 //Web Sockets
 builder.Services.AddCors(options => {
 	options.AddPolicy("AllowAll", policy => {
-		policy.WithOrigins(
-				"http://localhost:8080",      // Live Server
-				"http://127.0.0.1:5500",      // Live Server альтернативный
-				"http://localhost:5500",      // Live Server
-				"https://localhost:7295",
-				"http://localhost:7295",
-				"http://localhost:5173",
-				"https://localhost:5173")
+		policy.SetIsOriginAllowed(origin =>
+			origin.StartsWith("http://localhost:") || origin == "http://localhost")
 			  .AllowCredentials()
 			  .AllowAnyMethod()
 			  .AllowAnyHeader();
