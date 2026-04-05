@@ -145,12 +145,12 @@ public class RoadMapService(
 			throw new Exception("Driver not found");
 
 		var driverState = await driverTasksRepository.GetDriverStateByIdAsync(driver.StateId);
-		if (driverState.Name == "Отсутствует")
-			throw new Exception("Driver is off");
+		//if (driverState.Name == "Отсутствует")
+		//	throw new Exception("Driver is off");
 
 		var driverTask = await GetDriverTask(driver);
 		if (driverTask == null)
-			throw new Exception("There is no work :D");
+			return new List<int>();
 
 		int startInx = crossroads.FindIndex(crossroad => crossroad.Id == driver.CrossroadId);
 		int endInx = GetWorkTaskCrossroad(crossroads, facilities, driverTask, driverState);

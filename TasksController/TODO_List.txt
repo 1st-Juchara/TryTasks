@@ -36,3 +36,7 @@
 	2.1 на стороне клиента зарисовка водителей
 	2.2 на стороне клиента выбор водителя (желательно тыканьем)
 	2.3 отправка местоположения через вэб сокеты в моменты перемещения
+
+driverStatistic + (CurrentFatigue, LastFatigueUpdate)
+wotkTasks + (StartTime, EndTime)
+Driver + (IsOnShift)
